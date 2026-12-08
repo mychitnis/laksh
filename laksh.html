@@ -1,0 +1,2412 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LAKSH - Game of Life</title>
+<style>
+:root{--bg:#10231f;--ink:#f3ecd8;--mute:#9db5a8;--panel:#173229e6;--gold:#e6b450;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:'Avenir Next','Segoe UI',Roboto,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{position:fixed;background:var(--panel);backdrop-filter:blur(6px);border:1px solid #ffffff22;border-radius:10px;padding:10px 12px;font-size:13px}
+#top{top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;padding:8px 10px;z-index:15}
+#row1{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+#dock{display:flex;gap:6px;margin-top:6px;overflow-x:auto;padding-bottom:2px}
+#dock button{flex:0 0 auto;min-width:80px;text-align:center;padding:4px 10px}#dock button b{display:block;font-size:13px}
+button.on small{color:#4a3a10}
+#dd{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);max-height:56vh;overflow:auto;background:#173229f5;border:1px solid #ffffff22;border-radius:10px;padding:10px 12px}
+#top .t{font-family:Georgia,serif;font-size:20px;letter-spacing:.04em;font-weight:bold}
+#stats{display:flex;gap:6px 14px;flex-wrap:wrap;flex:1}#stats b{font-size:14px}
+select{font:inherit;color:var(--ink);background:#0d1c18;border:1px solid #ffffff44;border-radius:8px;padding:5px 8px}
+button{font:inherit;color:var(--ink);background:#ffffff14;border:1px solid #ffffff33;border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover,button:focus-visible{background:#ffffff2e;outline:2px solid var(--gold)}
+button.on{background:var(--gold);color:#1b1608;border-color:var(--gold)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button small{display:block;color:var(--mute)}
+.row{display:grid;grid-template-columns:1fr 60px;gap:2px 8px;margin:5px 0}
+.bar{grid-column:1/3;height:6px;background:#ffffff1f;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .4s}
+h4{margin:9px 0 3px;font-size:12px;color:var(--gold)}
+.r{display:flex;justify-content:space-between;gap:8px;margin:2px 0}
+#dec,#start{top:50%;left:50%;transform:translate(-50%,-50%);display:none;width:min(92vw,400px);max-height:86vh;overflow:auto}
+#dec{z-index:20;border:0;padding:14px;color:#fff;transition:background .2s}
+#dec .ct{font-size:11px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+#dec .tt{font-size:21px;font-weight:bold;margin:4px 0 2px;font-family:Georgia,serif}
+#dec .dd{font-size:13px;line-height:1.35}
+#dec .cbox{background:#fff;border-radius:12px;padding:4px 10px 10px;margin-top:10px}
+#dec .cbox button{background:#f3f3f3;color:#1c1c1c;border:1px solid #00000030}
+#dec .cbox button small{color:#555}
+#dec .cbox button:hover,#dec .cbox button:focus-visible{background:#e8e8e8;outline:2px solid #1c1c1c}
+#start{width:min(94vw,560px);background:#10231ff5;padding:16px;z-index:30}
+#dec button,#start .blk{display:block;width:100%;text-align:left;margin:6px 0}
+#start button{margin:4px 6px 0 0}
+#start .blk{margin:6px 0}
+#start .chips button{padding:4px 9px;font-size:12px}
+#toast{top:27%;left:50%;transform:translateX(-50%);text-align:center;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;max-width:88%;z-index:25}
+#toast.show{opacity:1}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:4px 5px;border-bottom:1px solid #ffffff22;text-align:right}th:first-child,td:first-child{text-align:left}
+#hist{top:50%;left:50%;transform:translate(-50%,-50%);display:none;width:min(96vw,720px);max-height:88vh;overflow:auto;z-index:40;background:#10231ff5;padding:14px}
+#foot{position:fixed;left:0;right:0;bottom:0;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#fff;background:#000;border-top:1px solid #ffffff33;pointer-events:auto;z-index:5}
+#crbtn{pointer-events:auto;font-size:11px;padding:2px 10px}
+#credits{display:none;right:8px;bottom:calc(44px + env(safe-area-inset-bottom,0px));width:min(86vw,280px);z-index:35;text-align:center;padding:8px 10px}
+#credits.show{display:block}
+#crx{float:right;font-size:11px;padding:1px 8px;position:relative;z-index:1}
+#crwin{height:170px;overflow:hidden;clear:both;-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+#crrow{animation:crscroll 16s linear infinite}
+#crrow h4{margin:14px 0 2px}#crrow p{margin:0;font-size:14px}
+@keyframes crscroll{from{transform:translateY(170px)}to{transform:translateY(-100%)}}
+@media (prefers-reduced-motion:reduce){#crrow{animation:none}#crwin{overflow:auto}}
+@media (max-width:640px){#dock button{min-width:70px}#top{font-size:12px}}
+#cd{margin-left:6px;padding:1px 7px;border-radius:6px;font-weight:bold;font-size:12px}#cd.neg{background:#c8553d66;color:#ffc0b2}#cd.pos{background:#2f9e6e66;color:#b0f3c8}
+@keyframes flash{0%{background:#ffffff66}100%{background:transparent}}#cs.flash{animation:flash 1s;border-radius:4px;padding:0 3px}
+@media (prefers-reduced-motion:reduce){.bar i,#toast{transition:none}#cs.flash{animation:none}}
+</style></head><body>
+<canvas id="c" aria-label="3D board. Drag to rotate, scroll to zoom, click the glowing deck to draw."></canvas>
+<div class="panel" id="top">
+ <div id="row1">
+  <span class="t">LAKSH</span>
+  <label>Players <select id="pl" aria-label="Players"></select></label>
+  <div id="stats"><span id="who" style="color:var(--gold)"></span><span>Year <b id="yr">1</b>/5</span><span>Month <b id="mo">1</b>/12</span><span>Pick <b id="pk">0</b>/60</span><span>Cash <b id="cs">0</b><span id="cd"></span></span><span title="Committed outflow every payday">Outflow <b id="of">0</b>/mo</span><span id="evt"></span></div>
+  <button id="reset">Restart</button>
+ </div>
+ <div id="dock" role="tablist" aria-label="Player details"></div>
+ <div id="dd"></div>
+</div>
+<div class="panel" id="hist" role="dialog" aria-label="Transaction history"></div>
+<div class="panel" id="dec" role="dialog"></div>
+<div class="panel" id="start" role="dialog"></div>
+<div class="panel" id="toast" role="status"></div>
+<footer id="foot"><span>Built on Mihir's version for Financial Empowerment &amp; Inclusion</span><button id="crbtn" aria-expanded="false" aria-controls="credits">Credits</button></footer>
+<div class="panel" id="credits" role="dialog" aria-label="Credits"><button id="crx" aria-label="Close credits">Close</button><div id="crwin"><div id="crrow">
+<h4>Concept</h4><p>Mihir Chitnis</p>
+<h4>Opportunity</h4><p>LogIQids Ideathon 2026</p>
+<h4>Game visualization</h4><p>Parents</p>
+<h4>Hosting</h4><p>GitHub</p>
+<h4>Open-source JavaScript</h4><p>three.js r128, MIT licence<br>&copy; three.js authors, threejs.org<br>served by cdnjs</p>
+<h4>Images</h4><p>None used. The board, cards and tokens are drawn in code.</p>
+<h4>CSS and fonts</h4><p>Written for LAKSH. System fonts only, no web fonts.</p>
+<h4>Course and fee data</h4><p>Goals pamphlet supplied by Mihir Chitnis based on discussions over dinner</p>
+<h4>Thank you for playing LAKSH</h4><p>&nbsp;</p>
+</div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id),
+  f = (n) => (n < 0 ? '−' : '') + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN'),
+  rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)),
+  pick = (a) => a[Math.floor(Math.random() * a.length)],
+  r50 = (n) => Math.round(n / 50) * 50,
+  r100 = (n) => Math.round(n / 100) * 100,
+  r500 = (n) => Math.round(n / 500) * 500;
+const FAST = location.hash === '#fast',
+  later = (fn, ms) => setTimeout(fn, FAST ? 0 : ms),
+  LET = 'ABCD',
+  PC = [0xe6b450, 0x4fb0e8, 0xe86fa8, 0x9be05a];
+const AREAS = [
+  ['Goal', 25],
+  ['Skills', 15],
+  ['Earning from skills', 10],
+  ['Savings', 10],
+  ['Insurance', 5],
+  ['Investing', 15],
+  ['Cash in hand', 20],
+];
+const C = {
+  must: ['#94348f', 'Life · Must pay'],
+  opt: ['#94348f', 'Life · Your choice'],
+  skill: ['#2d5f80', 'Skill · Optional'],
+  opp: ['#4a9bd3', 'Opportunity · Optional'],
+  event: ['#d97941', 'Big event · Hits everyone'],
+  fin: ['#62a844', 'Invest Deck · Choose one'],
+};
+let decCat = null;
+// prettier-ignore
+const EDU=[
+["1-Year / Fast-Track", "Finance", "Online / Self-Paced", "SEBI/NISM Market Specialist (Series V-A, VIII, X-A/B, XV)", "NISM Certification Exams (Computer-Based)", 8, 1500, 9000, "Mandatory for regulated finance roles & SEBI SMART trainer empanelment"],
+["1-Year / Fast-Track", "Finance", "Online / Hybrid", "Certified Financial Planner (CFP)", "FPSB India Modules 1-4", 10, 45000, 80000, "Global financial planning & wealth advisory credential"],
+["1-Year / Fast-Track", "STEM / IT", "On-Campus / Hybrid", "PG Diploma in Data Science / AI / Cyber Security", "Institute Entrance / CDAC CCAT", 9, 80000, 250000, "Intensive job-ready tech specialization for graduates"],
+["1-Year / Fast-Track", "Automobile", "On-Campus (Practical)", "ITI Mechanic Diesel / Auto Electrician", "NCVT / SCVT Trade Test", 12, 5000, 45000, "10th pass entry; hands-on workshop trade certification"],
+["1-Year / Fast-Track", "Medical / Paramedical", "On-Campus (Clinical)", "Certificate in Medical Lab Tech (CMLT) / Phlebotomy", "State Paramedical / Institute Exam", 9, 15000, 60000, "Entry-level diagnostic laboratory & sample collection role"],
+["1-Year / Fast-Track", "Culinary / Master Chef", "On-Campus (Kitchen Lab)", "Craftsmanship / Diploma in Food Production & Patisserie (IHM / Culinary Academies)", "10th/12th Merit + Practical & Theory Exam", 15, 75000, 150000, "Includes commercial kitchen training & 6-month hotel internship"],
+["1-Year / Fast-Track", "Wellness / Yoga", "Online / On-Campus", "Yoga Protocol / Wellness Instructor & Teacher (AYUSH YCB Levels 1-3 / RYS 200-500)", "AYUSH YCB Theory MCQ & Practical Demo Exam", 5, 8000, 45000, "Govt of India (Ministry of AYUSH) QR-verifiable certificate valid 5 years"],
+["2-Year Programs", "Finance", "Self-Paced / Exam-Based", "CFA (Chartered Financial Analyst)", "CFA Level I, II & III Exams", 21, 250000, 350000, "Gold-standard investment banking & portfolio management credential"],
+["2-Year Programs", "Finance", "On-Campus", "MBA / PGDM in Finance", "CAT / XAT / MAH-CET / CMAT", 24, 150000, 2500000, "Corporate finance, banking, and leadership track"],
+["2-Year Programs", "STEM / IT", "On-Campus", "M.Sc. (IT / Data Science / Physics / Math)", "IIT JAM / CUET-PG / University Test", 24, 30000, 400000, "Postgraduate science & analytics specialization"],
+["2-Year Programs", "Automobile", "On-Campus (Practical)", "ITI Mechanic Motor Vehicle (MMV)", "NCVT / SCVT All India Trade Test", 24, 10000, 70000, "Comprehensive vehicle engine, transmission, and EV diagnostics trade"],
+["2-Year Programs", "Medical / Paramedical", "On-Campus (Clinical)", "Diploma in Medical Lab Technology (DMLT) / D.Pharm / ANM", "State Paramedical / Pharmacy / Nursing Board", 24, 30000, 200000, "Licensed clinical lab technologist, pharmacist, or auxiliary nurse"],
+["2-Year Programs", "Culinary / Master Chef", "On-Campus", "M.Sc. / Masters in Culinary Arts & Hospitality Administration", "NCHM M.Sc. JEE / Institute Interview", 24, 180000, 400000, "Executive chef leadership, menu R&D, and hospitality management"],
+["2-Year Programs", "Wellness / Yoga", "On-Campus / Hybrid", "M.A. / M.Sc. in Yoga & Therapy (SVYASA / MDNIY / State Univ.)", "CUET-PG / University Entrance & Practical", 24, 20000, 150000, "Clinical yoga therapy, academic teaching, and YCB Level 4 Master readiness"],
+["3-Year Programs", "Finance", "Self-Paced + Articleship", "Chartered Accountancy (CA)", "ICAI Foundation, Intermediate & Final", 45, 75000, 150000, "Statutory audit, taxation, and accounting authority in India"],
+["3-Year Programs", "Finance", "On-Campus", "B.Com / BBA (Financial Markets / FinTech)", "CUET-UG / SET / University Merit", 36, 45000, 600000, "Undergraduate foundation for corporate finance & MBA/CFA"],
+["3-Year Programs", "STEM / IT", "On-Campus", "B.Sc. (CS / IT / Data Analytics) or BCA", "CUET-UG / MAH-BCA-CET / State Merit", 36, 40000, 500000, "Software engineering, cloud, and data science bachelor degree"],
+["3-Year Programs", "Automobile", "On-Campus (Polytechnic)", "Diploma in Automobile / Mechanical Engineering", "State Polytechnic Admission (e.g., DTE Maharashtra)", 36, 30000, 250000, "Junior engineer role in automotive manufacturing or lateral B.Tech entry"],
+["3-Year Programs", "Medical / Paramedical", "On-Campus (Clinical)", "B.Sc. Paramedical (OT / Radiology) or GNM Nursing", "CUET-UG / State Nursing & Paramedical Entrance", 36, 60000, 450000, "Hospital clinical specialist or registered nurse qualification"],
+["3-Year Programs", "Culinary / Master Chef", "On-Campus", "B.Sc. / B.A. (Hons) in Culinary Arts / Hospitality & Hotel Admin", "NCHMCT JEE / Institute Culinary Aptitude Test", 36, 350000, 1200000, "Premier degree for executive chef & international luxury hotel careers"],
+["3-Year Programs", "Wellness / Yoga", "On-Campus", "B.Sc. / B.A. in Yoga Science & Naturopathy", "CUET-UG / University Merit", 36, 30000, 250000, "Undergraduate degree in yogic sciences, anatomy, and wellness"],
+["Distance / Online", "Finance", "Distance / Online (UGC-DEB)", "PG Certificate in FinTech / Taxation / Mgmt Accounting (SCDL)", "Direct Merit / Online Assessment", 12, 35000, 60000, "Flexible working-professional credential"],
+["Distance / Online", "Finance", "Distance / Online (UGC-DEB)", "Online MBA / PGDM (Finance) or Online M.Com (IGNOU)", "Direct Merit / CAT / MAT / Institute Test", 24, 18000, 250000, "UGC-approved PG degree without leaving full-time employment"],
+["Distance / Online", "STEM / IT", "Online (UGC-DEB)", "Online MCA / M.Sc. (Data Science / AI) or Online BCA", "Direct Merit / Institute Aptitude", 30, 45000, 280000, "Remote tech degree with proctored exams"],
+["Distance / Online", "STEM / Data", "Online + In-Person Exams", "IIT Madras BS in Data Science & Applications", "IITM Qualifier Exam", 42, 286000, 450000, "Multiple exit options (Foundation, Diploma, BSc, BS) from IIT Madras"],
+["Distance / Online", "Medical / Admin", "Distance (UGC-DEB)", "PG Diploma in Hospital & Health Management (IGNOU PGDHHM)", "Medical / Allied Graduate Merit", 12, 25000, 45000, "Healthcare operations & hospital administration upskilling"],
+["Distance / Online", "Wellness / Yoga", "Online / Distance", "SWAYAM / IGNOU Certificate in Yoga & AYUSH YCB Online Live", "Online Proctored YCB / TEE Exam", 4, 0, 15000, "Remote theory + live practical evaluation for YCB Level 1/2"],
+["M.S. (Master of Science)", "STEM / Engg.", "On-Campus (Research)", "M.S. by Research (CSE / AI / Mechanical / Auto) at IITs", "GATE + Written Test & Interview", 27, 40000, 180000, "Thesis-focused engineering research with teaching assistantship stipend"],
+["M.S. (Master of Science)", "STEM / IT", "Hybrid / Work-Integrated", "M.S. in Data Science / AI / Software Systems (BITS WILP / IIIT-H)", "Work Experience + Merit / Coding Test", 24, 250000, 600000, "Designed for working engineers seeking an M.S. credential"],
+["M.S. (Master of Science)", "Finance", "On-Campus / Global", "M.S. in Quantitative Finance / Financial Engineering / Economics", "Institute Entrance / GRE / GMAT", 24, 150000, 1500000, "Quant trading, risk modeling, and econometrics"],
+["M.S. (Master of Science)", "Medical", "On-Campus (Clinical)", "M.S. (Master of Surgery) / MD Clinical Specializations", "NEET-PG", 36, 60000, 4500000, "Postgraduate surgical/medical specialization after MBBS"],
+["M.S. (Master of Science)", "Medical / Tech", "On-Campus", "M.S. in Clinical Research / Healthcare Informatics / Pharm (NIPER)", "GATE / GPAT / NIPER JEE", 24, 80000, 350000, "Biotech R&D, drug development, and digital health informatics"],
+["Ph.D. (Doctoral)", "Finance / Mgmt", "On-Campus (Full-Time)", "Ph.D. in Finance, Economics, or Commerce", "UGC-NET (Cat 1/2/3) or University PET + Interview", 54, 30000, 300000, "Distance Ph.D. invalid per UGC rules; JRF covers living & research costs"],
+["Ph.D. (Doctoral)", "STEM / Engg.", "On-Campus (Full-Time)", "Ph.D. in Engineering, Computer Science, or Auto Tech", "GATE / CSIR-NET / JEST + Technical Interview", 48, 40000, 250000, "Deep R&D, patents, and university faculty eligibility"],
+["Ph.D. (Doctoral)", "Medical / Bio", "On-Campus (Full-Time)", "Ph.D. in Biomedical Sciences, Pharmacy, Yoga Therapy, or Public Health", "CSIR-NET / ICMR-JRF / DBT-BET / GPAT + Interview", 48, 50000, 400000, "Clinical trials, integrative medicine, and biomedical research"],
+["Ph.D. (Doctoral)", "All Domains", "Part-Time / Executive", "Part-Time / Executive Ph.D. (IITs, IIMs, State/Private Univ.)", "Employer NOC + 1-2 Yrs Exp + Written/Interview", 60, 150000, 800000, "Designed for senior industry professionals conducting applied research"]];
+const CATS = [
+    '1-Year / Fast-Track',
+    '2-Year Programs',
+    '3-Year Programs',
+    'Distance / Online',
+    'M.S. (Master of Science)',
+    'Ph.D. (Doctoral)',
+  ],
+  DOMS = ['All', 'Finance', 'STEM', 'Automobile', 'Medical', 'Culinary', 'Wellness'];
+const HOME = [
+    ['1 BHK flat', 10],
+    ['2 BHK flat', 12],
+    ['3 BHK flat', 15],
+  ],
+  CAR = [
+    ['Hatchback', 2],
+    ['Sedan', 3],
+    ['SUV', 4],
+  ],
+  RENT = [
+    ['1 BHK', 0.25, 0.4],
+    ['2 BHK', 0.35, 0.55],
+    ['3 BHK', 0.5, 0.75],
+  ],
+  DREAMS = [
+    ['World tour', 'A trip around the world', 6],
+    ['Start my own business', 'Seed money for your own venture', 12],
+    ['Dream car', 'Down payment on the car you always wanted', 10.8],
+  ];
+const MUST = [
+  ['Grocery for the week', 'Weekly groceries.', 250],
+  ['Electricity bill', 'Electric bill is due.', 300],
+  ['Mobile bill', 'Mobile recharge.', 120],
+  ['Internet bill', 'Broadband bill.', 200],
+  ['Prescribed medicine', 'Medicine your doctor prescribed.', 250],
+  ['Fuel for vehicle', 'Petrol or diesel.', 200],
+  ['Public transport', 'Bus, auto or Uber. The fare varies.', 'v'],
+  ['Health emergency', 'Hospital visit. Health insurance pays 50% if your premium is paid up.', 1200, 1],
+  ['Water bill', 'Water and sewage charges.', 100],
+  ['Cooking gas', 'LPG cylinder refill.', 200],
+  ['Vehicle repair', 'Repairs and servicing.', 350],
+];
+const OPT = [
+  ['Clothes', 'Buy new clothes?', 500],
+  ['Entertainment', 'OTT, games or an outing?', 250],
+  ['Movie night', 'Movie night programme?', 350],
+  ['Dinner out', 'Dinner at a restaurant?', 400],
+  ['Home décor', 'Freshen up your home?', 700],
+  ['Weekend trip', 'A short getaway?', 900],
+  ['Festival gifts', 'Gifts for family and friends?', 450],
+  ['Gadget upgrade', 'A new phone or headphones?', 1000],
+];
+const SK = [
+  ['Coding', 0.12],
+  ['Chess class', 0.08],
+  ['Japanese', 0.12],
+  ['French', 0.1],
+  ['German', 0.11],
+  ['Spanish', 0.1],
+  ['Cooking recipes', 0.08],
+  ['Piano', 0.12],
+  ['Guitar', 0.1],
+  ['Tabla', 0.1],
+  ['Singing', 0.09],
+  ['Photography', 0.1],
+  ['Yoga', 0.07],
+  ['Painting', 0.08],
+  ['Digital marketing', 0.12],
+];
+const OPP = {
+  Coding: [
+    'Your app needs a developer',
+    'Your small business wants a simple website built.',
+    'Startup wants a coder',
+    'A startup needs a freelance developer to fix its website.',
+  ],
+  'Chess class': [
+    'Your child wants chess lessons',
+    'Your child wants to join the school chess team.',
+    'Chess coach wanted',
+    'A school wants a weekend chess coach.',
+  ],
+  Japanese: [
+    'You need a Japanese translator',
+    'A Japanese client is visiting and you need papers translated.',
+    'Japanese tutor wanted',
+    'A company needs a Japanese tutor for its staff.',
+  ],
+  French: [
+    'You need a French tutor',
+    'You are applying abroad and need French lessons.',
+    'French tutor wanted',
+    'A student needs French lessons for an exchange programme.',
+  ],
+  German: [
+    'You need German lessons',
+    'A job abroad needs a German language certificate.',
+    'German tutor wanted',
+    'A student needs German coaching for an exam.',
+  ],
+  Spanish: [
+    'You need a Spanish teacher',
+    'A holiday trip to Spain is coming up and you want to speak Spanish.',
+    'Spanish tutor wanted',
+    'A travel agency wants a Spanish speaking guide.',
+  ],
+  'Cooking recipes': [
+    'You need a caterer',
+    'You have a family function and need a cook for 50 guests.',
+    'Caterer wanted',
+    'A family function nearby needs a home cook for 50 guests.',
+  ],
+  Piano: [
+    'You want piano lessons',
+    'Your child wants to start learning the piano.',
+    'Piano teacher wanted',
+    'A family wants a piano teacher for their child.',
+  ],
+  Guitar: [
+    'You need a guitarist',
+    'You are hosting a party and want live music.',
+    'Guitarist wanted',
+    'A cafe wants a guitarist for the weekend.',
+  ],
+  Tabla: [
+    'You need a tabla player',
+    'A cultural evening at your housing society needs a tabla player.',
+    'Tabla player wanted',
+    'A cultural event needs a tabla accompanist.',
+  ],
+  Singing: [
+    'You need a singer',
+    'A wedding in the family needs a singer for the evening.',
+    'Singer wanted',
+    'A wedding needs a singer for the evening function.',
+  ],
+  Photography: [
+    'You need a photographer',
+    'You have a family function coming up and want it photographed.',
+    'Photographer wanted',
+    'A family function needs a photographer for the day.',
+  ],
+  Yoga: [
+    'You need a yoga trainer',
+    'You want to start a daily yoga routine at home.',
+    'Yoga trainer wanted',
+    'An office wants a yoga trainer for its staff.',
+  ],
+  Painting: [
+    'You need a painter',
+    'You want a mural painted in your living room.',
+    'Artist wanted',
+    'A cafe wants a wall painted by an artist.',
+  ],
+  'Digital marketing': [
+    'You need online marketing help',
+    'Your small shop wants more customers online.',
+    'Marketer wanted',
+    'A local shop needs someone to run its social media.',
+  ],
+};
+const EV = [
+  ['Market crash', 'Stocks and equity funds fall sharply.', 20, 40, -1],
+  ['Lockdown', 'Business slows and markets slip.', 10, 25, -1],
+  ['Market boom', 'Markets rally.', 10, 30, 1],
+];
+const FIN = [
+  {
+    t: 'SIP – shares',
+    k: 'sip',
+    div: 'SIP-shares',
+    beta: 1,
+    rate: 0.11,
+    x: 'Invest every month in shares. Moves with the market.',
+  },
+  {
+    t: 'SIP – debt',
+    k: 'sip',
+    div: 'SIP-debt',
+    beta: 0,
+    rate: 0.055,
+    x: 'Steady monthly investing at about 5.5%.',
+  },
+  {
+    t: 'Fixed deposit (FD)',
+    k: 'fd',
+    div: 'FD',
+    beta: 0,
+    rate: 0.07,
+    x: 'Lock money for 12 months at 7%. Safe in market events.',
+  },
+  {
+    t: 'Recurring deposit (RD)',
+    k: 'rd',
+    div: 'RD',
+    beta: 0,
+    rate: 0.065,
+    x: 'Deposit monthly for 12 months at 6.5%. Safe in market events.',
+  },
+  { t: 'Health insurance', k: 'health', x: 'Monthly premium. Pays 50% of any health emergency, as long as every premium is paid.' },
+];
+const amtOf = (m, s) =>
+  m.k === 'sip'
+    ? Math.max(500, r100(s * 0.05))
+    : m.k === 'rd'
+      ? Math.max(500, r100(s * 0.06))
+      : m.k === 'fd'
+        ? Math.max(1000, r500(s * 0.4))
+        : Math.max(200, r50(s * 0.04));
+let players = [],
+  cur = 0,
+  view = 0,
+  year = 1,
+  pickNo = 0,
+  busy = true,
+  anim = null,
+  evs = [],
+  toks = [],
+  over = false;
+const isFin = () => (pickNo + 1) % 5 === 0,
+  V = () => players[view],
+  has = (p, k) => p.rec.some((r) => r.t === 'prem' && r.k === k),
+  // Health cover pays only if the player is insured AND has not missed a premium.
+  covered = (p) => p.rec.some((r) => r.t === 'prem' && r.k === 'health' && !r.missed);
+// money: everything is paid from liquid cash. Short? Borrow at 12% (EMI over 12 months), total loans at most one month's salary.
+const emiOf = (a) => Math.ceil((a * 0.01) / (1 - Math.pow(1.01, -12))),
+  loanBal = (p) => p.rec.filter((r) => r.t === 'loan').reduce((a, r) => a + r.bal, 0),
+  owed = (p) => loanBal(p) + p.arrears,
+  room = (p) => 0,
+  nw = (p) => p.cash + (p.homeEq || 0) + p.hold.reduce((a, h) => a + h.val, 0) - owed(p),
+  canPay = (p, a) => p.cash + room(p) >= a - 0.01;
+function borrow(p, need) {
+  const a = Math.min(room(p), Math.ceil(need / 100) * 100);
+  if (a <= 0) {
+    return 0;
+  }
+  p.rec.push({ t: 'loan', amt: emiOf(a), left: 12, bal: a });
+  p.cash += a;
+  return a;
+}
+// ledger: player -> year (round) -> array of entries
+let inMonth = false;
+function tx(p, label, amt, cat, pk) {
+  const n = pk !== undefined ? pk : inMonth ? pickNo : pickNo + 1,
+    m = inMonth ? pickNo / 5 : Math.floor(pickNo / 5) + 1;
+  (p.ledger[year] = p.ledger[year] || []).push({
+    month: m,
+    pick: n,
+    slot: n ? ((n - 1) % 5) + 1 : 0,
+    payday: inMonth,
+    item: label,
+    amount: Math.round(amt),
+    cat,
+    cashAfter: Math.round(p.cash),
+  });
+}
+const note = (p, label, cat) => tx(p, label, 0, cat || 'note');
+function spend(p, a, loan = true, label, cat) {
+  let got = 0;
+  if (p.cash < a && loan) {
+    got = borrow(p, a - p.cash);
+    if (got) {
+      tx(p, 'Loan taken at 12%', got, 'loan');
+    }
+  }
+  const paid = Math.min(a, Math.max(0, p.cash));
+  p.cash -= paid;
+  if (label && paid > 0) {
+    tx(p, label, -paid, cat || 'misc');
+  }
+  if (label && paid < a - 0.5) {
+    note(p, label + ': ' + f(a - paid) + ' could not be paid', 'dues');
+  }
+  return { paid, got };
+}
+const loanNote = (p, a) => (p.cash < a ? ' · needs ' + f(a) + ' in liquid cash' : '');
+// ---------- scoring
+function sc(p) {
+  const s = p.salary,
+    sv = p.hold.filter((h) => ['FD', 'RD', 'SIP-debt'].includes(h.div)).reduce((a, h) => a + h.val, 0);
+  const gp = p.due > 0 ? Math.min(1, p.paid / p.due) : 1,
+    ear = (p.earnTotal - p.earnMark) / Math.max(1, p.mths - p.mthMark);
+  return [
+    25 * gp,
+    15 * Math.min(1, p.skills.length / 3),
+    10 * Math.min(1, ear / (0.1 * s)),
+    10 * Math.min(1, sv / (3 * s)),
+    has(p, 'health') ? 5 : 0,
+    15 * Math.min(1, new Set(p.hold.map((h) => h.div).filter(Boolean)).size / 4),
+    p.cash > 0 && owed(p) <= 0.5 ? 20 * Math.min(1, p.cash / s) : 0,
+  ].map(Math.round);
+}
+const tot = (p) => sc(p).reduce((a, b) => a + b, 0),
+  sum = (a) => a.reduce((x, y) => x + y, 0),
+  avg = (p) =>
+    p.yearScores.length ? Math.round((sum(p.yearScores) / p.yearScores.length) * 10) / 10 : tot(p),
+  proj = (p) =>
+    p.out ? avg(p) : Math.round(((sum(p.yearScores) + tot(p)) / (p.yearScores.length + 1)) * 10) / 10;
+// ---------- UI
+function toast(t, ms = 2400, cat) {
+  const e = $('toast');
+  e.style.background = cat && C[cat] ? C[cat][0] : '';
+  e.innerHTML = t;
+  e.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => e.classList.remove('show'), FAST ? 0 : ms);
+}
+let openTab = null;
+const TB = [
+  ['score', 'Scorecard'],
+  ['goal', 'Goal'],
+  ['cash', 'Assets'],
+  ['debt', 'Liabilities'],
+  ['mon', 'Monthly'],
+  ['skills', 'Skills'],
+  ['hist', 'History'],
+];
+function figs(p) {
+  const g = p.goal,
+    le = p.rec.filter((x) => x.t === 'loan').reduce((a, x) => a + x.amt, 0),
+    gm = p.mths < g.months && g.total > 0 ? g.monthly : 0;
+  return {
+    g,
+    le,
+    gm,
+    out:
+      p.rec
+        .filter((x) => ['rent', 'fee', 'pay', 'sip', 'rd', 'prem', 'home'].includes(x.t))
+        .reduce((a, x) => a + x.amt, 0) +
+      le +
+      gm,
+    hv: p.hold.reduce((a, h) => a + h.val, 0),
+  };
+}
+function sec(k, p) {
+  const F = figs(p),
+    g = F.g,
+    r = (a, b, c) =>
+      '<div class="r"><span>' +
+      a +
+      '</span><span' +
+      (c ? ' style="color:' + c + '"' : '') +
+      '>' +
+      b +
+      '</span></div>',
+    who = players.length > 1 ? ' – Player ' + LET[view] : '';
+  let s = '';
+  if (k === 'score') {
+    const sv = sc(p);
+    s = '<b>Scorecard' + who + '</b>';
+    AREAS.forEach(
+      (a, i) =>
+        (s +=
+          '<div class="row"><span>' +
+          a[0] +
+          '</span><span style="text-align:right">' +
+          sv[i] +
+          '/' +
+          a[1] +
+          '</span><div class="bar"><i style="width:' +
+          (sv[i] / a[1]) * 100 +
+          '%"></i></div></div>'),
+    );
+    s +=
+      r('<b>Balance score this round</b>', '<b>' + tot(p) + '/100</b>') +
+      r('Raise at year end (score ÷ 10)', '+' + Math.min(10, tot(p) / 10).toFixed(1) + '%') +
+      (p.yearScores.length ? r('Earlier rounds', p.yearScores.join(', ')) : '') +
+      r('<b>Final score (average of 5 rounds)</b>', '<b>' + proj(p) + '</b>') +
+      (p.out ? r('Status', 'Out in year ' + p.outYear, '#ff9d8a') : '');
+    if (players.length > 1) {
+      s +=
+        '<h4>Players</h4>' +
+        players
+          .map((q, i) =>
+            r((i === cur ? '▶ ' : '') + LET[i] + (q.out ? ' (out)' : ''), tot(q) + '/100 · ' + f(nw(q))),
+          )
+          .join('');
+    }
+  } else if (k === 'goal') {
+    const pc = g.total ? Math.min(100, (100 * p.paid) / g.total) : 100;
+    s =
+      '<b>Goal' +
+      who +
+      '</b><div style="margin:3px 0">' +
+      g.name +
+      '</div><div class="bar" style="margin:6px 0"><i style="width:' +
+      pc +
+      '%"></i></div>' +
+      r('Fee paid / total', f(p.paid) + ' / ' + f(g.total)) +
+      r('Due so far', f(p.due)) +
+      r('Goal fee a month', f(g.monthly) + ' × ' + g.months) +
+      r('Months left', Math.max(0, g.months - p.mths) + '');
+  } else if (k === 'cash') {
+    s =
+      '<b>Assets' +
+      who +
+      '</b>' +
+      r('Liquidity (cash)', f(p.cash)) +
+      (p.hold.length
+        ? p.hold
+            .map((h) =>
+              r(
+                h.n.replace('Mutual fund – ', 'MF – ') + (h.left !== undefined ? ' (' + h.left + 'm)' : ''),
+                f(h.val),
+              ),
+            )
+            .join('')
+        : r('Investments', 'none')) +
+      (p.homeEq ? r('Home equity', f(p.homeEq)) : '') +
+      r('Total assets', f(p.cash + F.hv + (p.homeEq || 0))) +
+      r('Net worth (after liabilities)', f(nw(p)));
+  } else if (k === 'debt') {
+    const lb = loanBal(p);
+    s =
+      '<b>Liabilities' +
+      who +
+      '</b>' +
+      r('Unpaid bills', f(p.arrears), p.arrears > 0.5 ? '#ff8a7a' : '') +
+      (F.le > 0.5 ? r('Home loan / other EMI', f(F.le)) : '') +
+      '<div style="color:var(--mute);margin-top:4px">No bank loans. If cash runs short, bills are carried to your next payday with a 2% late fee for each month they stay unpaid. Cash in hand scores 0 while you owe anything.</div>';
+  } else if (k === 'mon') {
+    const cm = p.rec.filter((x) => x.t !== 'loan');
+    s =
+      '<b>Monthly commitments' +
+      who +
+      '</b>' +
+      cm
+        .map((x) => {
+          const nm = {
+            rent: 'Rent ' + (x.n || ''),
+            fee: 'Course: ' + x.n,
+            earn: 'Income: ' + x.n,
+            pay: 'Need: ' + x.n + (x.to >= 0 ? ' (to ' + LET[x.to] + ')' : ' (Govt)'),
+            sip: 'SIP',
+            rd: 'RD',
+            prem: 'Health insurance',
+            home: 'Home loan EMI ' + (x.n || ''),
+          }[x.t];
+          return r(
+            nm + (x.left ? ' (' + x.left + 'm)' : ''),
+            (x.t === 'earn' ? '+' : '−') + f(x.amt),
+            x.t === 'earn' ? '#8fdc9f' : '',
+          );
+        })
+        .join('') +
+      (F.gm ? r('Goal fee', f(F.gm) + ' (' + Math.max(0, g.months - p.mths) + 'm left)') : '') +
+      (F.le > 0 ? r('Loan EMI', f(F.le)) : '') +
+      r('Total outflow a month', f(F.out)) +
+      r(
+        'Liquid cash covers',
+        F.out > 0 ? (p.cash / F.out).toFixed(1) + ' months' : '–',
+        F.out > 0 && p.cash < F.out ? '#ff8a7a' : '#8fdc9f',
+      );
+  } else if (k === 'skills') {
+    s =
+      '<b>Skills acquired (' +
+      p.skills.length +
+      ')' +
+      who +
+      '</b>' +
+      (p.skills.length
+        ? p.skills.map((x) => '<div>• ' + x + '</div>').join('')
+        : '<div style="color:var(--mute)">None yet</div>');
+  }
+  return s;
+}
+function tabsUI() {
+  const p = V(),
+    F = figs(p),
+    g = p.goal,
+    cnt = {
+      score: tot(p) + '/100',
+      goal: (g.total ? Math.round((100 * p.paid) / g.total) : 100) + '% paid',
+      cash: f(p.cash),
+      debt: f(owed(p)),
+      mon: f(F.out),
+      skills: p.skills.length,
+      hist: (p.ledger[year] || []).length,
+    },
+    T = $('dock');
+  T.innerHTML = '';
+  TB.forEach((x) => {
+    const b = document.createElement('button');
+    b.className = openTab === x[0] ? 'on' : '';
+    b.innerHTML = '<small>' + x[1] + '</small><b>' + cnt[x[0]] + '</b>';
+    b.onclick = () => {
+      if (x[0] === 'hist') {
+        openTab = null;
+        ui();
+        showHist();
+        return;
+      }
+      openTab = openTab === x[0] ? null : x[0];
+      ui();
+    };
+    T.appendChild(b);
+  });
+  const d = $('dd');
+  if (openTab) {
+    d.innerHTML = sec(openTab, p);
+    d.style.display = 'block';
+  } else {
+    d.style.display = 'none';
+  }
+  offs();
+}
+let dsum = 0,
+  dlab = '',
+  dtimer = null;
+function showDelta() {
+  const e = $('cd'),
+    c = $('cs');
+  e.className = dsum < 0 ? 'neg' : 'pos';
+  e.textContent = (dsum < 0 ? '−' : '+') + f(Math.abs(dsum)).replace('−', '') + (dlab ? ' · ' + dlab : '');
+  c.classList.remove('flash');
+  void c.offsetWidth;
+  c.classList.add('flash');
+  clearTimeout(dtimer);
+  dtimer = setTimeout(
+    () => {
+      dsum = 0;
+      e.textContent = '';
+      e.className = '';
+    },
+    FAST ? 0 : 3500,
+  );
+}
+function clearDelta() {
+  dsum = 0;
+  clearTimeout(dtimer);
+  $('cd').textContent = '';
+  $('cd').className = '';
+}
+function cashDelta() {
+  players.forEach((q, i) => {
+    if (q.seenYear !== year) {
+      q.seenYear = year;
+      q.seen = 0;
+    }
+    const E = q.ledger[year] || [],
+      d = q.lastCash === undefined ? 0 : q.cash - q.lastCash;
+    if (i === view && Math.abs(d) > 0.5) {
+      const nz = E.slice(q.seen).filter((e) => e.amount);
+      dsum += d;
+      dlab =
+        nz.length === 1
+          ? nz[0].item
+          : nz.some((e) => e.payday)
+            ? 'Payday'
+            : nz.length
+              ? nz.length + ' items'
+              : '';
+      showDelta();
+    }
+    q.lastCash = q.cash;
+    q.seen = E.length;
+  });
+}
+function ui() {
+  if (!players.length) {
+    return;
+  }
+  const p = V();
+  $('who').textContent = players.length > 1 ? 'Turn: ' + LET[cur] : '';
+  $('yr').textContent = year;
+  $('mo').textContent = Math.min(12, Math.floor(pickNo / 5) + 1);
+  $('pk').textContent = pickNo;
+  $('cs').textContent = f(p.cash);
+  $('cs').style.color = p.cash < 0 ? '#ff8a7a' : '';
+  {
+    const o = figs(p).out;
+    $('of').textContent = f(o);
+    $('of').style.color = o > 0 && p.cash < o ? '#ff8a7a' : '';
+  }
+  cashDelta();
+  if ($('pl').options) {
+    [...$('pl').options].forEach((o, i) => {
+      o.textContent = 'Player ' + LET[i] + (players[i] && players[i].out ? ' (out)' : '');
+    });
+  }
+  $('evt').innerHTML = evs
+    .map(
+      (e) =>
+        '<span style="color:' +
+        (e.pct > 0 ? '#8fdc9f' : '#ff9d8a') +
+        '">' +
+        e.n +
+        ' ' +
+        (e.pct > 0 ? '+' : '−') +
+        Math.abs(Math.round(e.pct * 100)) +
+        '% · ' +
+        e.left +
+        ' mo left</span>',
+    )
+    .join(' ');
+  tabsUI();
+}
+
+function menu(title, desc, opts, after) {
+  const e = $('dec'),
+    th = C[decCat] || ['#2d5f80', ''];
+  e.style.background = th[0];
+  e.innerHTML =
+    '<div class="ct">' +
+    th[1] +
+    '</div><div class="tt">' +
+    title +
+    '</div><div class="dd">' +
+    desc +
+    '</div>';
+  const box = document.createElement('div');
+  box.className = 'cbox';
+  e.appendChild(box);
+  opts.forEach((o) => {
+    const b = document.createElement('button');
+    b.innerHTML = o.h + '<small>' + (o.s || '') + '</small>';
+    b.disabled = !!o.dis;
+    b.onclick = () => {
+      e.style.display = 'none';
+      if (o.fn) {
+        o.fn();
+      }
+      ui();
+      if (after) {
+        after(o);
+      }
+    };
+    box.appendChild(b);
+  });
+  e.style.display = 'block';
+}
+const ask = (t, d, y, n, after) => menu(t, d, [y, n], after);
+// ---------- three.js scene
+const cv = $('c'),
+  R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+const S = new THREE.Scene();
+S.background = new THREE.Color(0x10231f);
+S.fog = new THREE.Fog(0x10231f, 16, 34);
+const Cam = new THREE.PerspectiveCamera(45, 1, 0.1, 60);
+let th = 0,
+  ph = 0.95,
+  dist = 12.5;
+function cam() {
+  Cam.position.set(
+    dist * Math.sin(ph) * Math.sin(th),
+    dist * Math.cos(ph),
+    dist * Math.sin(ph) * Math.cos(th),
+  );
+  Cam.lookAt(0, 0.2, 0.3);
+}
+function offs() {
+  const d = Math.round(($('top').offsetHeight || 0) / 2);
+  Cam.setViewOffset(innerWidth, innerHeight, 0, -d, innerWidth, innerHeight);
+  Cam.updateProjectionMatrix();
+}
+function size() {
+  R.setSize(innerWidth, innerHeight, false);
+  Cam.aspect = innerWidth / innerHeight;
+  dist = Math.min(34, Math.max(9, 6.9 / (Math.tan((22.5 * Math.PI) / 180) * Math.min(Cam.aspect, 1.7))));
+  offs();
+  cam();
+}
+addEventListener('resize', size);
+size();
+S.add(new THREE.AmbientLight(0xffffff, 0.7));
+const L = new THREE.DirectionalLight(0xfff2d0, 0.9);
+L.position.set(4, 9, 6);
+S.add(L);
+const table = new THREE.Mesh(
+  new THREE.CylinderGeometry(9, 9, 0.3, 64),
+  new THREE.MeshStandardMaterial({ color: 0x1d5a48, roughness: 0.95 }),
+);
+table.position.y = -0.2;
+S.add(table);
+const rim = new THREE.Mesh(
+  new THREE.TorusGeometry(9, 0.22, 12, 80),
+  new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: 0.6 }),
+);
+rim.rotation.x = Math.PI / 2;
+rim.position.y = -0.05;
+S.add(rim);
+// ring board: 12 segments x 5 picks. angle = degrees clockwise from the top (Start)
+const RIN = 3.0,
+  ROUT = 4.6,
+  pos = (deg, r) => [r * Math.sin((deg * Math.PI) / 180), -r * Math.cos((deg * Math.PI) / 180)];
+function sector(a0, a1) {
+  const A0 = (a0 * Math.PI) / 180,
+    A1 = (a1 * Math.PI) / 180,
+    sh = new THREE.Shape();
+  sh.moveTo(RIN * Math.sin(A0), RIN * Math.cos(A0));
+  sh.lineTo(ROUT * Math.sin(A0), ROUT * Math.cos(A0));
+  sh.absarc(0, 0, ROUT, Math.PI / 2 - A0, Math.PI / 2 - A1, true);
+  sh.lineTo(RIN * Math.sin(A1), RIN * Math.cos(A1));
+  sh.absarc(0, 0, RIN, Math.PI / 2 - A1, Math.PI / 2 - A0, false);
+  return new THREE.Mesh(
+    new THREE.ExtrudeGeometry(sh, { depth: 0.18, bevelEnabled: false }),
+    new THREE.MeshStandardMaterial(),
+  );
+}
+const QH = [0.55, 0.42, 0.12, 0.02];
+function lab(txt, sub, deg, r, sc, col) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.textAlign = 'center';
+  g.fillStyle = col || '#f3ecd8';
+  g.font = 'bold 56px Georgia';
+  g.fillText(txt, 128, sub ? 62 : 80);
+  if (sub) {
+    g.font = 'italic 30px Georgia';
+    g.fillStyle = '#9db5a8';
+    g.fillText(sub, 128, 104);
+  }
+  const s = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }),
+  );
+  s.scale.set(1.5 * sc, 0.75 * sc, 1);
+  const [x, z] = pos(deg, r);
+  s.position.set(x, 0.5, z);
+  S.add(s);
+  return s;
+}
+for (let k = 1; k <= 12; k++) {
+  const q = Math.floor((k - 1) / 3),
+    m = sector((k - 1) * 30 + 0.6, k * 30 - 0.6);
+  m.material = new THREE.MeshStandardMaterial({
+    color: new THREE.Color().setHSL(QH[q], 0.35, 0.3 + (k % 2) * 0.05),
+    roughness: 0.8,
+  });
+  m.rotation.x = -Math.PI / 2;
+  S.add(m);
+  for (let j = 0; j < 5; j++) {
+    const d = (k - 1) * 30 + (j + 0.5) * 6,
+      [x, z] = pos(d, (RIN + ROUT) / 2),
+      fin = j === 4,
+      dot = new THREE.Mesh(
+        new THREE.CylinderGeometry(fin ? 0.17 : 0.11, fin ? 0.17 : 0.11, 0.04, 20),
+        new THREE.MeshStandardMaterial({ color: fin ? 0x2f9e6e : 0xd6dcd2 }),
+      );
+    dot.position.set(x, 0.2, z);
+    S.add(dot);
+  }
+  lab(String(k), k === 1 ? 'month' : 'months', k * 30, 5.3, 1);
+}
+lab('Start', 'month 0', 0, 5.5, 1.05, '#e6b450');
+const CW = 1.5,
+  CH = 2.1;
+function tex(d) {
+  const c = document.createElement('canvas');
+  c.width = 300;
+  c.height = 420;
+  d(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 4;
+  return t;
+}
+function wrap(x, t, px, py, w, lh) {
+  let l = '';
+  for (const wd of String(t).split(' ')) {
+    const m = l + wd + ' ';
+    if (x.measureText(m).width > w && l) {
+      x.fillText(l, px, py);
+      py += lh;
+      l = wd + ' ';
+    } else {
+      l = m;
+    }
+  }
+  x.fillText(l, px, py);
+}
+function frame(x, col) {
+  x.fillStyle = '#f6efdc';
+  x.fillRect(0, 0, 300, 420);
+  x.strokeStyle = col;
+  x.lineWidth = 10;
+  x.strokeRect(10, 10, 280, 400);
+  x.textAlign = 'center';
+}
+const STACKS = [
+  { n: 'Deck 1 · Life', q: 'First 4 picks of each month', c: '#7a4f6d' },
+  { n: 'Deck 2 · Investment', q: 'Every 5th pick', c: '#2f9e6e' },
+];
+const backTex = (d) =>
+  tex((x) => {
+    x.fillStyle = d.c;
+    x.fillRect(0, 0, 300, 420);
+    x.strokeStyle = '#ffffff88';
+    x.lineWidth = 4;
+    x.strokeRect(16, 16, 268, 388);
+    x.fillStyle = '#fff';
+    x.textAlign = 'center';
+    x.font = 'bold 24px Georgia';
+    x.fillText('LAKSH', 150, 70);
+    x.font = 'bold 30px Georgia';
+    wrap(x, d.n, 150, 190, 230, 36);
+    x.font = 'italic 17px Georgia';
+    wrap(x, d.q, 150, 340, 220, 22);
+  });
+const faceTex = (c) =>
+  tex((x) => {
+    const col = C[c.cat][0];
+    frame(x, col);
+    x.fillStyle = col;
+    x.fillRect(10, 10, 280, 56);
+    x.fillStyle = '#fff';
+    x.font = 'bold 19px Segoe UI,sans-serif';
+    x.fillText(C[c.cat][1], 150, 45);
+    x.fillStyle = '#1c1c1c';
+    x.font = 'bold 27px Georgia';
+    wrap(x, c.t, 150, 116, 250, 33);
+    x.font = '16px Segoe UI,sans-serif';
+    x.fillStyle = '#333';
+    wrap(x, c.x, 150, 225, 236, 21);
+    x.fillStyle = col;
+    x.font = 'bold 19px Segoe UI,sans-serif';
+    wrap(x, c.line, 150, 366, 250, 24);
+  });
+const goalTex = () =>
+  tex((x) => {
+    frame(x, '#e6b450');
+    x.fillStyle = '#e6b450';
+    x.fillRect(10, 10, 280, 56);
+    x.fillStyle = '#1b1608';
+    x.font = 'bold 22px Segoe UI,sans-serif';
+    x.fillText('GOAL CARD', 150, 48);
+    const g = players.length ? V().goal : null;
+    x.fillStyle = '#1c1c1c';
+    x.font = 'bold 22px Georgia';
+    wrap(x, g ? g.name : '', 150, 110, 250, 27);
+    x.font = '16px Segoe UI,sans-serif';
+    x.fillStyle = '#444';
+    if (g) {
+      wrap(
+        x,
+        'Fee ' + f(g.total) + ' over ' + g.months + ' months. ' + f(g.monthly) + ' a month.',
+        150,
+        300,
+        230,
+        22,
+      );
+    }
+  });
+const side = new THREE.MeshStandardMaterial({ color: 0xe9e0c8 });
+const cardMesh = (a, b) =>
+  new THREE.Mesh(new THREE.BoxGeometry(CW, 0.03, CH), [
+    side,
+    side,
+    new THREE.MeshStandardMaterial({ map: a }),
+    new THREE.MeshStandardMaterial({ map: b }),
+    side,
+    side,
+  ]);
+const deckMeshes = STACKS.map((d, i) => {
+  const h = 0.6,
+    m = new THREE.Mesh(new THREE.BoxGeometry(CW, h, CH), [
+      side,
+      side,
+      new THREE.MeshStandardMaterial({ map: backTex(d) }),
+      side,
+      side,
+      side,
+    ]);
+  m.position.set((i ? 1 : -1) * 0.95, h / 2, 0.6);
+  S.add(m);
+  return m;
+});
+let goalMesh;
+function setGoal() {
+  if (goalMesh) {
+    S.remove(goalMesh);
+  }
+  goalMesh = cardMesh(goalTex(), backTex({ c: '#e6b450', n: 'Goal', q: '' }));
+  goalMesh.position.set(0, 0.02, -2.2);
+  goalMesh.scale.set(0.62, 1, 0.62);
+  S.add(goalMesh);
+}
+function mkTok(i) {
+  const g = new THREE.Group(),
+    mt = new THREE.MeshStandardMaterial({ color: PC[i] }),
+    b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.17, 0.32, 16), mt),
+    h = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), mt);
+  b.position.y = 0.16;
+  h.position.y = 0.44;
+  g.add(b, h);
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff';
+  x.font = 'bold 46px Georgia';
+  x.textAlign = 'center';
+  x.fillText(LET[i], 32, 48);
+  const sp = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }),
+  );
+  sp.scale.set(0.42, 0.42, 1);
+  sp.position.y = 0.88;
+  g.add(sp);
+  g.position.y = 0.2;
+  S.add(g);
+  return { g, cur: 0, tgt: 0, r: 3.45 + i * 0.32 };
+}
+function placeTok(t) {
+  const [x, z] = pos(t.cur, t.r);
+  t.g.position.x = x;
+  t.g.position.z = z;
+}
+// ---------- cards
+const Q = (n) => r50(n * P().u * Math.pow(1.05, year - 1)),
+  P = () => players[cur];
+// A card shown once in a month is not shown again that month (unless the whole pool has been used).
+let seenCards = { key: '', titles: [] };
+// Skill and Opportunity cards: each player gets at most 1 of each a month, and at most 4 of each a round.
+const CARD_LIMIT = { perMonth: 1, perRound: 4 };
+function cardLim(p) {
+  if (!p.cardLim || p.cardLim.year !== year) {
+    p.cardLim = { year, skill: 0, opp: 0, skillM: -1, oppM: -1 };
+  }
+  return p.cardLim;
+}
+function cardAllowed(p, c) {
+  if (c.cat !== 'skill' && c.cat !== 'opp') return true;
+  const L = cardLim(p),
+    m = Math.floor(pickNo / 5);
+  return L[c.cat + 'M'] !== m && L[c.cat] < CARD_LIMIT.perRound;
+}
+function countCard(p, c) {
+  if (c.cat !== 'skill' && c.cat !== 'opp') return;
+  const L = cardLim(p);
+  L[c.cat]++;
+  L[c.cat + 'M'] = Math.floor(pickNo / 5);
+}
+function makeCard(fin) {
+  if (fin) {
+    return makeCardOnce(true);
+  }
+  const p = P(),
+    key = year + '-' + Math.floor(pickNo / 5);
+  if (seenCards.key !== key) {
+    seenCards = { key, titles: [] };
+  }
+  let c = makeCardOnce(false),
+    tries = 0;
+  // Redraw if the card was already seen this month, or if this player has used up
+  // this month's (or this round's) Skill / Opportunity card.
+  while (!cardAllowed(p, c) || (seenCards.titles.includes(c.t) && tries < 60)) {
+    if (tries++ > 300) break;
+    c = makeCardOnce(false);
+  }
+  if (!cardAllowed(p, c)) {
+    // Safety net: never break the limits. Fall back to a Life card.
+    do {
+      c = makeCardOnce(false);
+    } while (c.cat === 'skill' || c.cat === 'opp');
+  }
+  seenCards.titles.push(c.t);
+  countCard(p, c);
+  return c;
+}
+function makeCardOnce(fin) {
+  const p = P(),
+    s = p.salary;
+  if (fin) {
+    return {
+      cat: 'fin',
+      t: 'Investment Deck',
+      x: 'Choose one investment: an FD, RD, SIP or insurance. Or skip this month.',
+      line: 'Choose one',
+    };
+  }
+  const r = rnd(1, 100);
+  if (r <= 44) {
+    const m = pick(MUST);
+    const cost = Q(m[2] === 'v' ? rnd(60, 220) : m[2]);
+    return { cat: 'must', t: m[0], x: m[1], cost, h: m[3], line: 'Pay ' + f(cost) };
+  }
+  if (r <= 64) {
+    const m = pick(OPT),
+      cost = Q(m[2]);
+    return { cat: 'opt', t: m[0], x: m[1], cost, line: f(cost) + ' · Yes or No' };
+  }
+  if (r <= 81) {
+    const sk = pick(SK),
+      fee = r50(s * sk[1]),
+      mo = rnd(3, 6);
+    return {
+      cat: 'skill',
+      t: 'Learn ' + sk[0],
+      s: sk[0],
+      x: 'Fees are paid every payday for the whole course. You collect the skill card at the end.',
+      fee,
+      mo,
+      line: f(fee) + ' a month × ' + mo + ' months',
+    };
+  }
+  if (r <= 95) {
+    const sk = pick(SK),
+      rate = r50(s * sk[1]),
+      mo = rnd(3, 6),
+      hold = p.skills.includes(sk[0]);
+    return {
+      cat: 'opp',
+      t: OPP[sk[0]][hold ? 2 : 0],
+      s: sk[0],
+      hold,
+      rate,
+      mo,
+      x: hold
+        ? OPP[sk[0]][3] +
+          ' You hold this skill card, so you can take it. The client pays the MRP every month. Taking it is your choice.'
+        : OPP[sk[0]][1] +
+          ' Hiring is optional. If you hire, players holding the skill bid and the lowest offer wins. With no bids, the Govt serves you at MRP.',
+      line: 'MRP ' + f(rate) + ' a month × ' + mo + ' months',
+    };
+  }
+  const e = pick(EV),
+    pct = ((e[4] > 0 ? 1 : -1) * rnd(e[2], e[3])) / 100,
+    dur = rnd(2, 8);
+  return {
+    cat: 'event',
+    t: e[0],
+    x: e[1],
+    pct,
+    dur,
+    line: (pct > 0 ? '+' : '−') + Math.abs(Math.round(pct * 100)) + '% over ' + dur + ' months',
+  };
+}
+function addHold(p, c, v, ex) {
+  let h = ex ? null : p.hold.find((x) => x.n === c.t && x.left === undefined);
+  if (!h) {
+    h = Object.assign({ n: c.t, div: c.div || null, beta: c.beta || 0, rate: c.rate, val: 0 }, ex || {});
+    p.hold.push(h);
+  }
+  h.val += v;
+  return h;
+}
+// ---------- month / year engine
+function month(p, mk) {
+  const M = ['salary ' + f(p.salary)];
+  p.mths++;
+  p.cash += p.salary;
+  tx(p, 'Salary', p.salary, 'salary');
+  let took = 0;
+  const due = (a, label, cat) => {
+    const r = spend(p, a, true, label, cat);
+    took += r.got;
+    p.arrears += a - r.paid;
+    return r.paid;
+  };
+  // Missed payments carry a 2% late fee for every month they stay unpaid.
+  const late = Math.ceil(p.arrears * LATE_FEE) + (p.lateDue || 0);
+  p.lateDue = 0;
+  if (p.arrears > 0.5) {
+    const r = spend(p, p.arrears, false, 'Unpaid bills cleared', 'dues');
+    p.arrears -= r.paid;
+    if (r.paid > 0) {
+      M.push('cleared unpaid bills ' + f(r.paid));
+    }
+  }
+  if (late > 0) {
+    const q = spend(p, late, false, 'Late fee (2% a month on missed payments)', 'late');
+    p.arrears += late - q.paid;
+    M.push('late fee ' + f(late));
+  }
+  p.rec.slice().forEach((r) => {
+    const end = () => p.rec.splice(p.rec.indexOf(r), 1);
+    if (r.t === 'loan') {
+      const q = spend(p, r.amt, false, 'Loan EMI', 'emi');
+      p.arrears += r.amt - q.paid;
+      r.bal = Math.max(0, r.bal - (r.amt - r.bal * 0.01));
+      if (--r.left <= 0) {
+        end();
+      }
+    } else if (r.t === 'home') {
+      const q = due(r.amt, 'Home loan EMI ' + (r.n || ''), 'home');
+      p.homeEq = (p.homeEq || 0) + q;
+    } else if (r.t === 'rent') {
+      due(r.amt, 'Rent ' + (r.n || ''), 'rent');
+    } else if (r.t === 'fee') {
+      due(r.amt, 'Course fee: ' + r.n, 'skill');
+      if (--r.left <= 0) {
+        p.skills.push(r.n);
+        end();
+        M.push('skill card collected: ' + r.n);
+        note(p, 'Skill card collected: ' + r.n, 'skillget');
+      }
+    } else if (r.t === 'earn') {
+      p.cash += r.amt;
+      p.earnTotal += r.amt;
+      tx(p, 'Skill income: ' + r.n, r.amt, 'income');
+      if (--r.left <= 0) {
+        end();
+      }
+    } else if (r.t === 'pay') {
+      const q = due(
+        r.amt,
+        'Service: ' + r.n + (r.to >= 0 ? ' (Player ' + LET[r.to] + ')' : ' (Govt)'),
+        'need',
+      );
+      if (r.to >= 0) {
+        const o = players[r.to];
+        o.cash += q;
+        o.earnTotal += q;
+        tx(o, 'Skill income: ' + r.n + ' (from Player ' + LET[players.indexOf(p)] + ')', q, 'income');
+      }
+      if (--r.left <= 0) {
+        end();
+      }
+    } else if (r.t === 'sip' || r.t === 'rd') {
+      const nm = r.t === 'sip' ? 'SIP' : 'RD';
+      if (r.skip) {
+        r.skip = false;
+      } else if (p.cash >= r.amt) {
+        const q = spend(p, r.amt, false, nm + ' contribution', 'sip');
+        r.h.val += q.paid;
+      } else {
+        note(p, nm + ' missed: not enough liquid cash for ' + f(r.amt), 'dues');
+        p.lateDue = (p.lateDue || 0) + Math.ceil(r.amt * LATE_FEE);
+        M.push(nm + ' missed');
+      }
+      if (r.t === 'rd' && --r.left <= 0) {
+        end();
+      }
+    } else if (r.t === 'prem') {
+      if (r.skip) {
+        r.skip = false;
+      } else {
+        // Cover only works while every premium is paid. A missed premium pauses it until paid.
+        r.missed = due(r.amt, 'Health insurance premium', 'prem') < r.amt - 0.5;
+      }
+    }
+  });
+  p.hold.forEach((h) => {
+    h.val *= 1 + h.rate / 12 + h.beta * mk;
+  });
+  p.hold.slice().forEach((h) => {
+    if (h.left !== undefined && --h.left <= 0) {
+      p.cash += h.val;
+      tx(p, h.n + ' matured', h.val, 'invest');
+      M.push(h.n + ' matured ' + f(h.val));
+      p.hold.splice(p.hold.indexOf(h), 1);
+    }
+  });
+  const g = p.goal;
+  if (p.mths <= g.months && g.total > 0) {
+    p.due += g.monthly;
+    const q = spend(p, g.monthly, true, 'Goal fee', 'goal');
+    took += q.got;
+    p.paid += q.paid;
+    if (q.paid < g.monthly - 1) {
+      M.push('goal fee short by ' + f(g.monthly - q.paid));
+    }
+    if (p.mths === g.months && p.paid >= g.total - 1) {
+      M.push('<b>GOAL ACHIEVED</b>');
+      note(p, 'GOAL ACHIEVED: ' + g.name, 'goal');
+    }
+  }
+  if (took > 0) {
+    M.push('took a loan of ' + f(took) + ' at 12%');
+  }
+  if (p.arrears > 0.5) {
+    M.push('unpaid bills ' + f(p.arrears));
+  }
+  return M.join(', ');
+}
+function monthEnd() {
+  const mk = evs.reduce((a, e) => a + (Math.pow(1 + e.pct, 1 / e.dur) - 1), 0);
+  inMonth = true;
+  const L = players.map(
+    (p, i) =>
+      (players.length > 1 ? '<b>' + LET[i] + '</b>: ' : '<b>Payday</b>: ') + (p.out ? 'out' : month(p, mk)),
+  );
+  inMonth = false;
+  evs.forEach((e) => e.left--);
+  evs = evs.filter((e) => e.left > 0);
+  toast(L.join('<br>'), 4500);
+}
+function chk(p) {
+  return;
+  if (!p || p.out) {
+    return;
+  }
+  if (owed(p) > 9 * p.salary + 0.5) {
+    p.out = true;
+    p.outYear = year;
+    p.yearScores.push(tot(p));
+    note(p, 'OUT: loans and unpaid bills passed nine months of salary', 'note');
+    toast(
+      '<b>Player ' +
+        LET[players.indexOf(p)] +
+        ' is out</b>: loans and unpaid bills passed nine months of salary. The scorecard is frozen.',
+      5000,
+    );
+  }
+}
+function yearEnd() {
+  inMonth = true;
+  const L = players
+    .map((p, i) => {
+      const nm = players.length > 1 ? '<b>' + LET[i] + '</b>: ' : '';
+      if (p.out) {
+        return nm + 'out';
+      }
+      const s = tot(p),
+        g = Math.min(10, s / 10);
+      p.yearScores.push(s);
+      p.salary = r100(p.salary * (1 + g / 100));
+      p.earnMark = p.earnTotal;
+      p.mthMark = p.mths;
+      note(
+        p,
+        'Round ' + year + ' score ' + s + '/100: raise +' + g.toFixed(1) + '%, salary now ' + f(p.salary),
+        'salary',
+      );
+      return nm + 'score ' + s + '/100, raise +' + g.toFixed(1) + '% → salary ' + f(p.salary);
+    })
+    .join('<br>');
+  inMonth = false;
+  if (year >= 5) {
+    final();
+    return;
+  }
+  year++;
+  pickNo = 0;
+  toast('<b>Year ' + (year - 1) + ' complete</b><br>' + L + '<br>Living costs rise 5% next year.', 6500);
+}
+function final() {
+  over = true;
+  busy = true;
+  const s = $('start'),
+    nmz = ['Goal', 'Skills', 'Skill pay', 'Savings', 'Insured', 'Investing', 'Cash'],
+    rows = players
+      .map((p, i) => ({
+        i,
+        p,
+        s: sc(p),
+        a: avg(p),
+        nw: nw(p),
+        g: p.goal.total ? Math.round((100 * p.paid) / p.goal.total) : 100,
+      }))
+      .sort((a, b) => b.a - a.a),
+    nm = (r) =>
+      (players.length > 1 ? 'Player ' + LET[r.i] : 'You') +
+      (r.p.out ? ' (out, year ' + r.p.outYear + ')' : '');
+  s.innerHTML =
+    '<b style="font-size:20px;font-family:Georgia,serif">Five years complete</b><div style="color:var(--mute);margin:4px 0 8px">No one loses. Everyone leaves with a scorecard. Final score = average of the round scores.</div><table><tr><th></th>' +
+    [1, 2, 3, 4, 5].map((y) => '<th>Y' + y + '</th>').join('') +
+    '<th>Final</th></tr>' +
+    rows
+      .map(
+        (r) =>
+          '<tr><td>' +
+          nm(r) +
+          '</td>' +
+          [0, 1, 2, 3, 4]
+            .map((k) => '<td>' + (r.p.yearScores[k] !== undefined ? r.p.yearScores[k] : '–') + '</td>')
+            .join('') +
+          '<td><b>' +
+          r.a +
+          '</b></td></tr>',
+      )
+      .join('') +
+    '</table>' +
+    '<h4>Last round, by part (of 25 / 15 / 10 / 10 / 5 / 15 / 20)</h4><table><tr><th></th>' +
+    nmz.map((x) => '<th>' + x + '</th>').join('') +
+    '</tr>' +
+    rows
+      .map(
+        (r) =>
+          '<tr><td>' +
+          (players.length > 1 ? LET[r.i] : 'You') +
+          '</td>' +
+          r.s.map((x) => '<td>' + x + '</td>').join('') +
+          '</tr>',
+      )
+      .join('') +
+    '</table>' +
+    rows
+      .map(
+        (r) =>
+          '<div class="r" style="margin-top:4px"><span>' +
+          nm(r) +
+          ': net worth ' +
+          f(r.nw) +
+          '</span><span>goal fee paid ' +
+          r.g +
+          '%</span></div>',
+      )
+      .join('') +
+    (players.length > 1
+      ? '<div style="margin:10px 0;color:var(--gold)"><b>Most balanced: Player ' +
+        LET[rows[0].i] +
+        ' (' +
+        rows[0].a +
+        '/100)</b></div>'
+      : '<div style="margin:10px 0;color:var(--gold)"><b>Final score ' + rows[0].a + '/100</b></div>');
+  const b = document.createElement('button');
+  b.textContent = 'Play again';
+  b.onclick = showStart;
+  s.appendChild(b);
+  s.style.display = 'block';
+}
+function done() {
+  if (anim) {
+    S.remove(anim.g);
+    anim = null;
+  }
+  const t = toks[cur];
+  t.tgt = ((year - 1) * 60 + pickNo + 1 - 0.5) * 6;
+  chk(players[cur]);
+  const adv = () => {
+    cur++;
+    if (cur >= players.length) {
+      cur = 0;
+      pickNo++;
+      if (pickNo % 5 === 0) {
+        monthEnd();
+        players.forEach(chk);
+      }
+      if (pickNo === 60) {
+        yearEnd();
+      }
+    }
+  };
+  adv();
+  let g = 0;
+  while (!over && players[cur].out && g++ < 8) {
+    adv();
+  }
+  if (!over && players.every((q) => q.out)) {
+    final();
+  }
+  view = cur;
+  $('pl').value = cur;
+  busy = $('start').style.display === 'block';
+  setGoal();
+  ui();
+}
+function resolve(c) {
+  decCat = c.cat;
+  const p = P(),
+    T = '<b>' + c.t + '</b><br>';
+  if (c.cat === 'must') {
+    let k = c.cost,
+      n = '';
+    if (c.h && covered(p)) {
+      k = r50(k * 0.5);
+      n = ' Health insurance covered 50%.';
+    } else if (c.h && has(p, 'health')) {
+      n = ' Your last premium was not paid, so insurance did not cover this.';
+    }
+    const r = spend(p, k, true, c.t + (k !== c.cost ? ' (health insurance covered 50%)' : ''), 'must');
+    if (r.got) {
+      n +=
+        ' Cash was short, so you took a ' +
+        f(r.got) +
+        ' loan at 12% (EMI ' +
+        f(emiOf(r.got)) +
+        ' for 12 months).';
+    }
+    if (r.paid < k - 0.5) {
+      p.arrears += k - r.paid;
+      n += ' ' + f(k - r.paid) + ' could not be paid. It is carried to your next payday with a 2% late fee.';
+    }
+    toast(T + 'Paid ' + f(r.paid) + '.' + n, 4400, 'must');
+    ui();
+    return later(done, 2800);
+  }
+  if (c.cat === 'event') {
+    evs.push({ n: c.t, pct: c.pct, dur: c.dur, left: c.dur });
+    players.forEach((q) =>
+      note(
+        q,
+        c.t +
+          ': ' +
+          (c.pct > 0 ? '+' : '−') +
+          Math.abs(Math.round(c.pct * 100)) +
+          '% over ' +
+          c.dur +
+          ' months',
+        'event',
+      ),
+    );
+    toast(
+      T +
+        'Markets move ' +
+        (c.pct > 0 ? '+' : '−') +
+        Math.abs(Math.round(c.pct * 100)) +
+        '% over ' +
+        c.dur +
+        ' months, for everyone. Shares and equity SIPs take the hit. FD, RD and debt SIPs stay safe.',
+      4200,
+      'event',
+    );
+    return later(done, 2600);
+  }
+  if (c.cat === 'opt') {
+    return ask(
+      c.t,
+      c.x + ' It costs ' + f(c.cost) + '.',
+      {
+        h: 'Yes, spend it',
+        s: '−' + f(c.cost) + loanNote(p, c.cost),
+        dis: !canPay(p, c.cost),
+        fn: () => {
+          spend(p, c.cost, true, c.t, 'opt');
+        },
+      },
+      { h: 'No, skip', s: 'Keep your money', fn: () => note(p, 'Skipped: ' + c.t, 'skip') },
+      done,
+    );
+  }
+  if (c.cat === 'skill') {
+    const h0 = p.skills.includes(c.s),
+      l0 = p.rec.some((r) => r.t === 'fee' && r.n === c.s);
+    return ask(
+      c.t,
+      h0
+        ? 'You already hold this skill card.'
+        : l0
+          ? 'You are already learning this.'
+          : f(c.fee) +
+            ' a month for ' +
+            c.mo +
+            ' months, paid on each payday. Total ' +
+            f(c.fee * c.mo) +
+            '. You need the first month fee in liquid cash.',
+      {
+        h: 'Yes, enrol',
+        s:
+          f(c.fee) +
+          ' × ' +
+          c.mo +
+          ' months' +
+          (p.cash < c.fee ? ' · needs ' + f(c.fee) + ' in liquid cash' : ''),
+        dis: h0 || l0 || p.cash < c.fee,
+        fn: () => {
+          p.rec.push({ t: 'fee', n: c.s, amt: c.fee, left: c.mo });
+          note(p, 'Enrolled: ' + c.t + ' (' + f(c.fee) + ' × ' + c.mo + ' months)', 'skillget');
+        },
+      },
+      { h: 'No, pass', s: 'Keep your money', fn: () => note(p, 'Passed: ' + c.t, 'skip') },
+      done,
+    );
+  }
+  if (c.cat === 'opp') {
+    if (c.hold) {
+      return ask(
+        c.t,
+        'A client pays the market rate of ' + f(c.rate) + ' a month for ' + c.mo + ' months.',
+        {
+          h: 'Yes, take the job',
+          s: '+' + f(c.rate) + ' a month',
+          fn: () => {
+            p.rec.push({ t: 'earn', n: c.s, amt: c.rate, left: c.mo });
+            note(p, 'Took job: ' + c.s + ' (' + f(c.rate) + ' a month × ' + c.mo + ')', 'skillget');
+          },
+        },
+        { h: 'No, pass', s: 'Not now', fn: () => note(p, 'Passed: ' + c.t, 'skip') },
+        done,
+      );
+    }
+    const hs = players
+        .map((q, i) => i)
+        .filter((i) => i !== cur && !players[i].out && players[i].skills.includes(c.s)),
+      bids = [];
+    let k = 0;
+    const fin = (w, a, log) => {
+      const tot = a * c.mo,
+        who = w >= 0 ? ' (Player ' + LET[w] + ')' : ' (Govt)',
+        txt =
+          w >= 0
+            ? 'Player ' + LET[w] + ' wins the job at ' + f(a) + ' a month (MRP ' + f(c.rate) + ').' + log
+            : 'No one holds this skill, so the Govt serves you at MRP: ' + f(a) + ' a month.';
+      menu(
+        c.t,
+        txt + ' How do you want to pay for ' + c.mo + ' months?',
+        [
+          {
+            h: 'Pay monthly',
+            s: f(a) + ' on each payday × ' + c.mo + ' months',
+            fn: () => {
+              p.rec.push({ t: 'pay', n: c.s, amt: a, left: c.mo, to: w });
+              note(p, 'Need: ' + c.s + who + ' – pay ' + f(a) + ' monthly × ' + c.mo, 'need');
+            },
+          },
+          {
+            h: 'Pay in one lump sum',
+            s: f(tot) + ' now' + loanNote(p, tot),
+            dis: !canPay(p, tot),
+            fn: () => {
+              const q = spend(p, tot, true, 'Service (lump sum): ' + c.s + who, 'need');
+              note(p, 'Need: ' + c.s + who + ' – paid ' + f(q.paid) + ' lump sum', 'need');
+              if (w >= 0) {
+                const o = players[w];
+                o.cash += q.paid;
+                o.earnTotal += q.paid;
+                tx(
+                  o,
+                  'Skill income (lump sum): ' + c.s + ' (from Player ' + LET[cur] + ')',
+                  q.paid,
+                  'income',
+                );
+              }
+            },
+          },
+        ],
+        done,
+      );
+    };
+    if (!hs.length) {
+      return fin(-1, c.rate, '');
+    }
+    const next = () => {
+      if (k >= hs.length) {
+        const m = Math.min(...bids.map((b) => b.a)),
+          tied = bids.filter((b) => b.a === m).map((b) => b.i);
+        let w = tied[0],
+          log = '';
+        if (tied.length > 1) {
+          const L = [];
+          let go = true;
+          while (go) {
+            for (const i of tied) {
+              const d = rnd(1, 6);
+              L.push(LET[i] + ':' + d);
+              if (d === 6) {
+                w = i;
+                go = false;
+                break;
+              }
+            }
+          }
+          log = ' Tie! Roll for a 6: ' + L.join(', ') + '.';
+        }
+        return fin(w, m, log);
+      }
+      const i = hs[k++];
+      menu(
+        'Player ' + LET[i] + ': your offer',
+        c.s +
+          ' needed by Player ' +
+          LET[cur] +
+          '. MRP ' +
+          f(c.rate) +
+          ' a month for ' +
+          c.mo +
+          ' months. Lowest offer wins.',
+        [100, 90, 80, 70, 60].map((q) => ({
+          h: q + '% of MRP',
+          s: f(r50((c.rate * q) / 100)) + ' a month',
+          fn: () => {
+            bids.push({ i, a: r50((c.rate * q) / 100) });
+            later(next, 0);
+          },
+        })),
+      );
+    };
+    return ask(
+      c.t,
+      c.x,
+      { h: 'Yes, hire someone', s: 'Skill holders bid. Lowest offer wins.', hire: true },
+      { h: 'No, skip it', s: 'Keep your money', fn: () => note(p, 'Skipped: ' + c.t, 'skip') },
+      (o) => {
+        if (o.hire) {
+          next();
+        } else {
+          done();
+        }
+      },
+    );
+  }
+  if (c.cat === 'loan') {
+    return menu(
+      c.t,
+      c.x,
+      [1, 2, 3]
+        .map((n) => {
+          const a = n * p.salary;
+          return {
+            h: n + '× salary · ' + f(a),
+            s: 'EMI ' + f(emiOf(a)) + ' for 12 months' + (a > room(p) ? ' · over your nine-month limit' : ''),
+            dis: a > room(p),
+            fn: () => {
+              const g = borrow(p, a);
+              tx(p, 'Bank loan taken at 12% (EMI ' + f(emiOf(g)) + ' × 12)', g, 'loan');
+            },
+          };
+        })
+        .concat([
+          { h: 'No thanks', s: 'Stay debt-free', fn: () => note(p, 'Declined: bank loan offer', 'skip') },
+        ]),
+      done,
+    );
+  }
+  const s = p.salary,
+    go = (m, a) => {
+      const c2 = Object.assign({}, m, { amt: a, mo: 12 }),
+        k = m.k;
+      note(p, 'Chose: ' + m.t, 'invest');
+      if (k === 'sip') {
+        const h = addHold(p, c2, 0);
+        h.val += spend(p, a, false, m.t + ' – first instalment', 'sip').paid;
+        p.rec.push({ t: 'sip', amt: a, h, skip: true });
+      } else if (k === 'fd') {
+        spend(p, a, true, m.t, 'invest');
+        addHold(p, c2, a, { left: 12 });
+      } else if (k === 'rd') {
+        const h = addHold(p, c2, 0, { left: 12 });
+        h.val += spend(p, a, false, m.t + ' – first instalment', 'sip').paid;
+        p.rec.push({ t: 'rd', amt: a, left: 12, h, skip: true });
+      } else {
+        spend(p, a, false, 'Health insurance premium (first month)', 'prem');
+        p.rec.push({ t: 'prem', k, amt: a, skip: true });
+      }
+    };
+  return menu(
+    c.t,
+    c.x,
+    FIN.map((m) => {
+      const a = amtOf(m, s),
+        ok = (m.k !== 'health' || !has(p, 'health')) && p.cash >= a;
+      return {
+        h: m.t,
+        s:
+          (m.k === 'fd'
+            ? f(a) + ' for 12 months'
+            : f(a) + ' a month' + (m.k === 'rd' ? ' for 12 months' : '')) +
+          (m.k === 'health' && has(p, 'health')
+            ? ' · already insured'
+            : p.cash < a
+              ? ' · needs ' + f(a) + ' in liquid cash'
+              : ''),
+        dis: !ok,
+        fn: () => go(m, a),
+      };
+    }).concat([{ h: 'Skip', s: 'Keep your cash', fn: () => note(p, 'Skipped the Investment Deck', 'skip') }]),
+    done,
+  );
+}
+function draw(i) {
+  if (busy) {
+    return;
+  }
+  const fin = i === 1;
+  if (fin !== isFin()) {
+    toast(
+      isFin()
+        ? 'Every 5th pick comes from Deck 2. Draw the Investment deck.'
+        : 'Draw from Deck 1. Deck 2 comes on every 5th pick.',
+    );
+    return;
+  }
+  openTab = null;
+  $('dd').style.display = 'none';
+  busy = true;
+  const c = makeCard(fin);
+  if (FAST) {
+    resolve(c);
+    return;
+  }
+  const m = cardMesh(faceTex(c), backTex(STACKS[i])),
+    g = new THREE.Group();
+  g.add(m);
+  m.rotation.z = Math.PI;
+  const sp = deckMeshes[i].position;
+  g.position.set(sp.x, 0.8, sp.z);
+  S.add(g);
+  anim = { g, m, s: sp.clone(), t: 0, c };
+}
+function tick(dt) {
+  if (!anim) {
+    return;
+  }
+  const a = anim;
+  a.t += dt;
+  const t = Math.min(a.t / 1.1, 1),
+    e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  a.g.position.set(a.s.x * (1 - e), 0.8 + e * 1.7 + Math.sin(e * Math.PI) * 0.6, a.s.z * (1 - e) + 1.4 * e);
+  a.g.rotation.x = e * 0.95;
+  a.m.rotation.z = Math.PI * (1 - e);
+  if (t >= 1 && !a.done) {
+    a.done = true;
+    setTimeout(() => resolve(a.c), 600);
+  }
+}
+// ---------- start flow: players, dice, goal pamphlet, rent
+const opt = (s, h, sub, fn, dis) => {
+  const b = document.createElement('button');
+  b.className = 'blk';
+  b.innerHTML = h + '<small>' + sub + '</small>';
+  b.disabled = !!dis;
+  b.onclick = fn;
+  s.appendChild(b);
+};
+function showStart() {
+  const s = $('start');
+  if (anim) {
+    S.remove(anim.g);
+    anim = null;
+  }
+  busy = true;
+  $('dec').style.display = 'none';
+  s.style.display = 'block';
+  s.innerHTML =
+    '<b style="font-size:20px;font-family:Georgia,serif">LAKSH</b><div style="margin:6px 0">Five years, 60 picks a year. How many players?</div><div style="color:var(--mute);font-size:12px">Drag the board to rotate. Scroll or pinch to zoom.</div>';
+  [1, 2, 3, 4].forEach((n) => {
+    const b = document.createElement('button');
+    b.textContent = n === 1 ? 'Single player' : n + ' players';
+    b.onclick = () => rollFor(n, []);
+    s.appendChild(b);
+  });
+}
+function rollFor(n, rs) {
+  const s = $('start'),
+    i = rs.length,
+    who = n > 1 ? 'Player ' + LET[i] + ': ' : '';
+  s.innerHTML =
+    '<b>' +
+    who +
+    'roll the dice</b><div id="die" style="font-size:80px;text-align:center;line-height:1.1">⚅</div><div id="dres" style="text-align:center;min-height:44px;color:var(--mute)">Monthly salary = ₹15,000 × the number on the dice.</div><div id="dact" style="text-align:center"></div>';
+  const bt = document.createElement('button');
+  bt.textContent = 'Roll the dice';
+  $('dact').appendChild(bt);
+  bt.onclick = () => {
+    bt.disabled = true;
+    const F = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+    let k = 0;
+    const iv = setInterval(
+      () => {
+        $('die').textContent = pick(F);
+        if (++k > 12) {
+          clearInterval(iv);
+          const r = rnd(1, 6);
+          $('die').textContent = F[r - 1];
+          $('dres').innerHTML = 'You rolled <b>' + r + '</b>. Monthly salary: <b>' + f(15000 * r) + '</b>';
+          const nb = document.createElement('button');
+          nb.textContent = 'Open the dream pamphlet';
+          nb.onclick = () => pamphlet(n, rs, { r, S0: 15000 * r, tab: 0, dom: 0 });
+          $('dact').innerHTML = '';
+          $('dact').appendChild(nb);
+        }
+      },
+      FAST ? 1 : 80,
+    );
+  };
+}
+function pamphlet(n, rs, o) {
+  const s = $('start'),
+    who = n > 1 ? 'Player ' + LET[rs.length] + ': ' : '',
+    S0 = o.S0;
+  s.innerHTML =
+    '<b>' +
+    who +
+    'dream pamphlet</b><div style="color:var(--mute);margin:3px 0 6px">Choose your dream. Salary ' +
+    f(S0) +
+    ' a month. The monthly fee is paid every payday.</div><div class="chips" id="tabs"></div><div class="chips" id="doms" style="margin-top:6px"></div><div id="lst" style="margin-top:8px"></div>';
+  const tabs = ['Dreams'].concat(CATS);
+  tabs.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.textContent = t.replace(' (Master of Science)', '').replace(' (Doctoral)', '');
+    b.className = i === o.tab ? 'on' : '';
+    b.onclick = () => {
+      o.tab = i;
+      pamphlet(n, rs, o);
+    };
+    $('tabs').appendChild(b);
+  });
+  if (0) {
+    DOMS.forEach((d, i) => {
+      const b = document.createElement('button');
+      b.textContent = d;
+      b.className = i === o.dom ? 'on' : '';
+      b.onclick = () => {
+        o.dom = i;
+        pamphlet(n, rs, o);
+      };
+      $('doms').appendChild(b);
+    });
+  }
+  const L = $('lst'),
+    pc = (m) => Math.round((m / S0) * 100) + '% of salary';
+  if (o.tab === 0) {
+    DREAMS.forEach((x) => {
+      const total = Math.min(Math.round((x[2] * S0) / 1000) * 1000, 299000),
+        mo = 60;
+      opt(
+        L,
+        x[0],
+        x[1] +
+          '. Total ' +
+          f(total) +
+          ' over 60 months = ' +
+          f(total / mo) +
+          ' a month (' +
+          pc(total / mo) +
+          ')',
+        () => {
+          o.goal = { name: x[0] + ' (dream)', total, months: mo, monthly: total / mo };
+          rentStep(n, rs, o);
+        },
+        total / mo > S0,
+      );
+    });
+    return;
+  }
+  const all = EDU.filter((e) => e[0] === CATS[o.tab - 1]),
+    list = [];
+  DOMS.slice(1).forEach((d) => {
+    const e = all.find((x) => x[1].split(/[ \/]/)[0] === d && !list.includes(x));
+    if (e && list.length < 3) {
+      list.push(e);
+    }
+  });
+  all.forEach((e) => {
+    if (list.length < 3 && !list.includes(e)) {
+      list.push(e);
+    }
+  });
+  if (!list.length) {
+    L.innerHTML = '<div style="color:var(--mute)">No courses in this filter.</div>';
+  }
+  list.forEach((e) => {
+    const lo = Math.min(4950, e[6] / e[5]),
+      hi = Math.min(4950, e[7] / e[5]);
+    opt(
+      L,
+      e[3],
+      e[2] +
+        ' · ' +
+        e[5] +
+        ' months · fees ' +
+        f(e[6]) +
+        ' – ' +
+        f(e[7]) +
+        '<br>From ' +
+        f(lo) +
+        ' to ' +
+        f(hi) +
+        ' a month, capped under ₹5,000. ' +
+        e[8],
+      () => tierStep(n, rs, o, e),
+      lo > S0,
+    );
+  });
+}
+function tierStep(n, rs, o, e) {
+  const s = $('start'),
+    S0 = o.S0,
+    who = n > 1 ? 'Player ' + LET[rs.length] + ': ' : '';
+  s.innerHTML =
+    '<b>' +
+    who +
+    e[3] +
+    '</b><div style="color:var(--mute);margin:3px 0 6px">' +
+    e[5] +
+    ' months. Pick the kind of institute. Higher fees mean a bigger monthly cost.</div>';
+  const mid = Math.round((e[6] + e[7]) / 2 / 1000) * 1000;
+  [
+    ['Budget', e[6], 'Govt or low-fee institute'],
+    ['Standard', mid, 'Typical institute'],
+    ['Premium', e[7], 'Top private institute'],
+  ].forEach((t) => {
+    const m = Math.min(4950, t[1] / e[5]);
+    opt(
+      s,
+      t[0] + ' · ' + f(m * e[5]),
+      f(m) + ' a month (' + Math.round((m / S0) * 100) + '% of salary) · ' + t[2],
+      () => {
+        o.goal = { name: e[3], total: m * e[5], months: e[5], monthly: m };
+        rentStep(n, rs, o);
+      },
+      m > S0,
+    );
+  });
+  const b = document.createElement('button');
+  b.textContent = 'Back to pamphlet';
+  b.onclick = () => pamphlet(n, rs, o);
+  s.appendChild(b);
+}
+function rentStep(n, rs, o, kind) {
+  const s = $('start'),
+    S0 = o.S0,
+    who = n > 1 ? 'Player ' + LET[rs.length] + ': ' : '';
+  s.innerHTML =
+    '<b>' +
+    who +
+    'find your home</b><div style="color:var(--mute);margin:3px 0 6px">Rent and stay flexible, or buy and call it your own. Rent or the home-loan EMI is deducted every payday.</div>';
+  if (!kind) {
+    opt(s, 'Rent', 'Stay flexible. Pay rent every payday.', () => rentStep(n, rs, o, 'rent'));
+    opt(s, 'Buy', 'Call it your own. Pay an EMI under ₹5,000 a month and build equity.', () =>
+      rentStep(n, rs, o, 'buy'),
+    );
+    return;
+  }
+  RENT.forEach((x) => {
+    if (kind === 'rent') {
+      const a = r50(S0 * x[1]);
+      opt(s, 'Rent a ' + x[0], f(a) + ' a month (' + Math.round(x[1] * 100) + '% of salary)', () => {
+        o.rent = [x[0], a];
+        finish(n, rs, o);
+      });
+    } else {
+      const a = Math.min(4950, r50(S0 * x[2]));
+      opt(
+        s,
+        'Buy a ' + x[0],
+        'Home-loan EMI ' +
+          f(a) +
+          ' a month (' +
+          Math.round((a / S0) * 100) +
+          '% of salary, capped under ₹5,000). No rent. You build equity.',
+        () => {
+          o.buy = [x[0], a];
+          finish(n, rs, o);
+        },
+      );
+    }
+  });
+  const b = document.createElement('button');
+  b.textContent = 'Back';
+  b.onclick = () => rentStep(n, rs, o);
+  s.appendChild(b);
+}
+function finish(n, rs, o) {
+  rs = rs.concat([o]);
+  rs.length < n ? rollFor(n, rs) : newGame(rs);
+}
+function newGame(rs) {
+  players = rs.map((o) => ({
+    salary: o.S0,
+    base0: o.S0,
+    u: o.S0 / 2000,
+    cash: o.S0,
+    goal: o.goal,
+    due: 0,
+    paid: 0,
+    mths: 0,
+    arrears: 0,
+    ledger: {},
+    earnTotal: 0,
+    hold: [],
+    rec: o.rent
+      ? [{ t: 'rent', n: o.rent[0], amt: o.rent[1] }]
+      : o.buy
+        ? [{ t: 'home', n: o.buy[0], amt: o.buy[1] }]
+        : [],
+    skills: [],
+    homeEq: 0,
+    yearScores: [],
+    earnMark: 0,
+    mthMark: 0,
+    out: false,
+  }));
+  toks.forEach((t) => S.remove(t.g));
+  toks = players.map((p, i) => {
+    const t = mkTok(i);
+    placeTok(t);
+    return t;
+  });
+  over = false;
+  seenCards = { key: '', titles: [] };
+  clearDelta();
+  cur = 0;
+  view = 0;
+  year = 1;
+  pickNo = 0;
+  evs = [];
+  anim = null;
+  inMonth = false;
+  players.forEach((q) => tx(q, 'Starting cash: one month salary', q.cash, 'salary', 0));
+  $('start').style.display = 'none';
+  $('dec').style.display = 'none';
+  $('pl').innerHTML = players
+    .map((p, i) => '<option value="' + i + '">Player ' + LET[i] + '</option>')
+    .join('');
+  $('pl').value = 0;
+  busy = false;
+  setGoal();
+  ui();
+  toast(
+    players.length > 1
+      ? 'Player A starts. Draw from Deck 1.'
+      : 'Salary ' + f(players[0].salary) + ' a month. Draw from Deck 1. Every 5th pick is Deck 2.',
+    3500,
+  );
+}
+let hy = 0,
+  hf = 'all';
+const LATE_FEE = 0.02;
+const CATN = {
+  late: 'Late fees',
+  home: 'Home loan EMI',
+  salary: 'Salary & raises',
+  must: 'Life must-pay',
+  opt: 'Life choices',
+  invest: 'Investments',
+  sip: 'SIP / RD',
+  rent: 'Rent',
+  skill: 'Course fees',
+  need: 'Services hired',
+  prem: 'Insurance',
+  goal: 'Goal fee',
+  emi: 'Loan EMI',
+  loan: 'Loans taken',
+  income: 'Skill income',
+  dues: 'Unpaid bills',
+  skillget: 'Skills',
+  skip: 'Skipped',
+  event: 'Market events',
+  note: 'Notes',
+  misc: 'Other',
+};
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function histRows(sh) {
+  let lm = -1,
+    o = '';
+  sh.forEach((e) => {
+    if (e.month !== lm) {
+      lm = e.month;
+      o +=
+        '<tr><td colspan="4" style="text-align:left;background:#ffffff14"><b>Month ' +
+        lm +
+        '</b> · picks ' +
+        ((lm - 1) * 5 + 1) +
+        '–' +
+        lm * 5 +
+        '</td></tr>';
+    }
+    o +=
+      '<tr><td>' +
+      (e.pick === 0 ? 'Start' : e.payday ? 'Payday' : e.pick + ' (' + e.slot + '/5)') +
+      '</td><td style="text-align:left">' +
+      esc(e.item) +
+      '</td><td style="color:' +
+      (e.amount > 0 ? '#8fdc9f' : e.amount < 0 ? '#ff9d8a' : 'var(--mute)') +
+      '">' +
+      (e.amount ? f(e.amount) : '–') +
+      '</td><td>' +
+      f(e.cashAfter) +
+      '</td></tr>';
+  });
+  return o;
+}
+function showHist(y, flt) {
+  if (!players.length) {
+    return;
+  }
+  const p = V(),
+    h = $('hist');
+  if (y) {
+    hy = y;
+  }
+  if (flt) {
+    hf = flt;
+  }
+  if (!hy || hy > year) {
+    hy = year;
+  }
+  const E = p.ledger[hy] || [],
+    sh = E.filter(
+      (e) =>
+        hf === 'all' ||
+        (hf === 'out' && e.amount < 0) ||
+        (hf === 'in' && e.amount > 0) ||
+        (hf === 'skip' && e.cat === 'skip'),
+    ),
+    by = {};
+  E.forEach((e) => {
+    if (e.amount) {
+      by[e.cat] = (by[e.cat] || 0) + e.amount;
+    }
+  });
+  const sum = (fn) => E.filter(fn).reduce((a, e) => a + e.amount, 0);
+  h.innerHTML =
+    '<div class="r"><b>Transaction history' +
+    (players.length > 1 ? ' – Player ' + LET[view] : '') +
+    ' · Year ' +
+    hy +
+    '</b><span id="hyc"></span></div><div class="chips" id="hyt" style="margin:6px 0"></div><div class="chips" id="hyf" style="margin-bottom:8px"></div>' +
+    '<div class="r"><span>Money in</span><span style="color:#8fdc9f">' +
+    f(sum((e) => e.amount > 0 && e.cat !== 'loan')) +
+    '</span></div><div class="r"><span>Money out</span><span style="color:#ff9d8a">' +
+    f(sum((e) => e.amount < 0)) +
+    '</span></div>' +
+    '<h4>By category</h4>' +
+    (Object.keys(by).length
+      ? Object.keys(by)
+          .map(
+            (k) =>
+              '<div class="r"><span>' +
+              (CATN[k] || k) +
+              '</span><span style="color:' +
+              (by[k] > 0 ? '#8fdc9f' : '#ff9d8a') +
+              '">' +
+              f(by[k]) +
+              '</span></div>',
+          )
+          .join('')
+      : '<div style="color:var(--mute)">Nothing yet</div>') +
+    '<h4>Entries (' +
+    sh.length +
+    ') · 60 picks a year, 5 a month</h4><table><tr><th>Pick (slot of 5)</th><th style="text-align:left">Item</th><th>Amount</th><th>Cash after</th></tr>' +
+    histRows(sh) +
+    '</table>';
+  for (let i = 1; i <= year; i++) {
+    const b = document.createElement('button');
+    b.textContent = 'Year ' + i;
+    b.className = i === hy ? 'on' : '';
+    b.onclick = () => showHist(i);
+    $('hyt').appendChild(b);
+  }
+  [
+    ['all', 'All'],
+    ['out', 'Money out'],
+    ['in', 'Money in'],
+    ['skip', 'Skipped'],
+  ].forEach((x) => {
+    const b = document.createElement('button');
+    b.textContent = x[1];
+    b.className = x[0] === hf ? 'on' : '';
+    b.onclick = () => showHist(0, x[0]);
+    $('hyf').appendChild(b);
+  });
+  const cp = document.createElement('button');
+  cp.textContent = 'Copy all as JSON';
+  cp.onclick = () => {
+    try {
+      navigator.clipboard
+        .writeText(
+          JSON.stringify(Object.fromEntries(players.map((q, i) => ['Player ' + LET[i], q.ledger])), null, 1),
+        )
+        .then(
+          () => toast('History copied as JSON'),
+          () => toast('Copy is not available here'),
+        );
+    } catch (e) {
+      toast('Copy is not available here');
+    }
+  };
+  $('hyf').appendChild(cp);
+  const cl = document.createElement('button');
+  cl.textContent = 'Close';
+  cl.onclick = () => {
+    h.style.display = 'none';
+  };
+  $('hyc').appendChild(cl);
+  h.style.display = 'block';
+}
+$('pl').onchange = (e) => {
+  view = +e.target.value;
+  clearDelta();
+  setGoal();
+  ui();
+};
+$('reset').onclick = showStart;
+
+// ---------- credits: click to open an auto-scrolling list
+$('crbtn').onclick = () => {
+  const c = $('credits'),
+    on = !c.classList.contains('show');
+  c.classList.toggle('show', on);
+  $('crbtn').setAttribute('aria-expanded', on);
+};
+$('crx').onclick = () => {
+  $('credits').classList.remove('show');
+  $('crbtn').setAttribute('aria-expanded', false);
+};
+// ---------- input
+const ray = new THREE.Raycaster(),
+  mv = new THREE.Vector2();
+let down = null,
+  pts = {};
+cv.addEventListener('pointerdown', (e) => {
+  if (openTab) {
+    openTab = null;
+    ui();
+  }
+  cv.setPointerCapture(e.pointerId);
+  pts[e.pointerId] = [e.clientX, e.clientY];
+  down = { moved: 0 };
+});
+cv.addEventListener('pointermove', (e) => {
+  const p = pts[e.pointerId];
+  if (!p) {
+    return;
+  }
+  const dx = e.clientX - p[0],
+    dy = e.clientY - p[1];
+  th -= dx * 0.006;
+  ph = Math.max(0.25, Math.min(1.35, ph - dy * 0.004));
+  if (down) {
+    down.moved += Math.abs(dx) + Math.abs(dy);
+  }
+  cam();
+  pts[e.pointerId] = [e.clientX, e.clientY];
+});
+cv.addEventListener('pointerup', (e) => {
+  delete pts[e.pointerId];
+  if (down && down.moved < 6) {
+    mv.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(mv, Cam);
+    const h = ray.intersectObjects(deckMeshes.concat([goalMesh]))[0];
+    if (h) {
+      if (h.object === goalMesh) {
+        openTab = 'goal';
+        ui();
+      } else {
+        draw(deckMeshes.indexOf(h.object));
+      }
+    }
+  }
+  down = null;
+});
+cv.addEventListener('pointercancel', (e) => {
+  delete pts[e.pointerId];
+});
+cv.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    dist = Math.max(7, Math.min(36, dist + e.deltaY * 0.01));
+    cam();
+  },
+  { passive: false },
+);
+window.__G = {
+  draw,
+  get s() {
+    return { players, cur, pickNo, year, busy, fin: isFin() };
+  },
+};
+setGoal();
+showStart();
+let last = performance.now();
+(function loop(n) {
+  const dt = Math.min(0.1, (n - last) / 1000);
+  last = n;
+  tick(dt);
+  goalMesh.position.y = 0.02 + Math.sin(n / 900) * 0.03;
+  const fin = players.length && isFin();
+  deckMeshes[1].position.y = 0.3 + (fin ? 0.25 + Math.sin(n / 250) * 0.1 : 0);
+  deckMeshes[0].position.y = 0.3 + (players.length && !fin ? Math.sin(n / 500) * 0.04 : 0);
+  toks.forEach((t) => {
+    t.cur += (t.tgt - t.cur) * Math.min(1, dt * 3);
+    placeTok(t);
+  });
+  R.render(S, Cam);
+  requestAnimationFrame(loop);
+})(last);
+
+</script></body></html>
