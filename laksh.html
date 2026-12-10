@@ -356,6 +356,24 @@ const FIN = [
     x: 'Deposit monthly for 12 months at 6.5%. Safe in market events.',
   },
   { t: 'Health insurance', k: 'health', x: 'Monthly premium. Pays 50% of any health emergency, as long as every premium is paid.' },
+  {
+    t: 'Gold',
+    g: 'Investment',
+    k: 'lump',
+    div: 'Gold',
+    beta: -0.4,
+    rate: 0.08,
+    x: 'Buy once. Tends to rise when markets fall.',
+  },
+  {
+    t: 'Silver',
+    g: 'Investment',
+    k: 'lump',
+    div: 'Silver',
+    beta: 0.3,
+    rate: 0.09,
+    x: 'Buy once. Moves a little with the market.',
+  }
 ];
 const amtOf = (m, s) =>
   m.k === 'sip'
